@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { defaultCompanionClient } from '../features/companion/companion-client';
 import { defaultAuthClient } from '../features/auth/auth-client';
 import { defaultGamificationClient } from '../features/gamification/gamification-client';
 import { defaultSprint4Client } from '../features/resources-surveys-recovery/sprint4-client';
@@ -12,6 +13,7 @@ describe('App (Sprints 1–6 — Identity, Consent, Onboarding, Missions, Resour
     defaultStudentContextClient.reset();
     defaultGamificationClient.reset();
     defaultSprint4Client.reset();
+    defaultCompanionClient.reset();
   });
 
   afterEach(() => {
@@ -28,7 +30,9 @@ describe('App (Sprints 1–6 — Identity, Consent, Onboarding, Missions, Resour
     expect(
       screen.getByRole('heading', { name: /iniciar sesión/i }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/vuelve a tus próximos pasos/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/vuelve a tus próximos pasos/i),
+    ).toBeInTheDocument();
   });
 
   it('guía a un estudiante recién registrado por Consentimiento (STU-03) y el Wizard de 5 pasos (STU-04..08) antes de llegar a Inicio', () => {
@@ -99,7 +103,7 @@ describe('App (Sprints 1–6 — Identity, Consent, Onboarding, Missions, Resour
     // 3. Llega al Home con su contexto activo
     expect(
       screen.getByRole('heading', {
-        name: /espacio del estudiante — inicio/i,
+        name: /tu semana · nivel/i,
       }),
     ).toBeInTheDocument();
     expect(screen.getByText(/ingeniería química/i)).toBeInTheDocument();
@@ -114,7 +118,7 @@ describe('App (Sprints 1–6 — Identity, Consent, Onboarding, Missions, Resour
 
     expect(
       screen.getByRole('heading', {
-        name: /espacio del estudiante — inicio/i,
+        name: /tu semana · nivel/i,
       }),
     ).toBeInTheDocument();
 
@@ -122,7 +126,7 @@ describe('App (Sprints 1–6 — Identity, Consent, Onboarding, Missions, Resour
     fireEvent.click(screen.getByRole('button', { name: /^perfil$/i }));
     expect(
       screen.getByRole('heading', {
-        name: /espacio del estudiante — perfil y privacidad/i,
+        name: /perfil y privacidad/i,
       }),
     ).toBeInTheDocument();
 
@@ -136,9 +140,7 @@ describe('App (Sprints 1–6 — Identity, Consent, Onboarding, Missions, Resour
       screen.getByRole('button', { name: /guardar cambios de perfil/i }),
     );
 
-    expect(
-      screen.getByText(/disponibilidad semanal: 240 min/i),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/240 min por semana/i)).toBeInTheDocument();
 
     // Volver a Perfil y retirar consentimiento
     fireEvent.click(screen.getByRole('button', { name: /^perfil$/i }));
@@ -203,17 +205,19 @@ describe('App (Sprints 1–6 — Identity, Consent, Onboarding, Missions, Resour
     );
     expect(
       screen.getByRole('heading', {
-        name: /espacio del estudiante — misiones/i,
+        name: /tus misiones/i,
       }),
     ).toBeInTheDocument();
 
     // Abrir detalle de MIS-PLAN-02 (STU-11)
     fireEvent.click(
-      screen.getByRole('button', { name: /ver detalle \(mis-plan-02\)/i }),
+      screen.getByRole('button', {
+        name: /ver detalle: diseña dos bloques de estudio de 45 minutos/i,
+      }),
     );
     expect(
       screen.getByRole('heading', {
-        name: /detalle de misión: diseña dos bloques de estudio de 45 minutos \(mis-plan-02\)/i,
+        name: /detalle de misión: diseña dos bloques de estudio de 45 minutos/i,
       }),
     ).toBeInTheDocument();
 
@@ -257,7 +261,7 @@ describe('App (Sprints 1–6 — Identity, Consent, Onboarding, Missions, Resour
     // Responder check-in semanal (STU-18)
     fireEvent.click(
       screen.getByRole('button', {
-        name: /responder check-in semanal \(sur-weekly-v1\)/i,
+        name: /responder check-in semanal/i,
       }),
     );
     expect(
@@ -268,11 +272,15 @@ describe('App (Sprints 1–6 — Identity, Consent, Onboarding, Missions, Resour
     fireEvent.click(screen.getByRole('button', { name: /^recursos$/i }));
     expect(
       screen.getByRole('heading', {
-        name: /catálogo de recursos institucionales verificados \(published\)/i,
+        name: /catálogo de recursos institucionales verificados/i,
       }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/RES-ACAD-01/i)).toBeInTheDocument();
-    expect(screen.queryByText(/RES-ARCH-01/i)).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/programa de monitorías y tutorías académicas/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/convocatoria histórica/i),
+    ).not.toBeInTheDocument();
   });
 
   it('muestra hasta 3 recomendaciones explicadas (STU-16), soporta fallback determinista (ONLINE_RULES) y registra las 5 acciones de agencia del estudiante', () => {
@@ -285,7 +293,7 @@ describe('App (Sprints 1–6 — Identity, Consent, Onboarding, Missions, Resour
     fireEvent.click(screen.getByRole('button', { name: /^recomendaciones$/i }));
     expect(
       screen.getByRole('heading', {
-        name: /recomendaciones explicadas \(motor híbrido determinista \+ llm instrumental\)/i,
+        name: /recomendaciones explicadas/i,
       }),
     ).toBeInTheDocument();
 
@@ -395,9 +403,7 @@ describe('App (Sprints 1–6 — Identity, Consent, Onboarding, Missions, Resour
   it('permite al ADMIN actualizar pesos del recomendador (suma 1.00), exportar dataset anonimizado sin PII y auditar cambios (Sprint 8)', () => {
     render(<App />);
 
-    fireEvent.click(
-      screen.getByRole('button', { name: /entrar como admin/i }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: /entrar como admin/i }));
 
     expect(
       screen.getByRole('heading', {

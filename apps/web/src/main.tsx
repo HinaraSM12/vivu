@@ -1,6 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
+import '@fontsource-variable/inter';
+import '@fontsource-variable/manrope';
 import './styles.css';
 
 const rootElement = document.getElementById('root');
