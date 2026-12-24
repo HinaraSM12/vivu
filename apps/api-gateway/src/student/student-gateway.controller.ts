@@ -1,3 +1,4 @@
+import { GatewayCompanionService } from '../companion/gateway-companion.service';
 import {
   Body,
   Controller,
@@ -40,6 +41,9 @@ export class StudentGatewayController {
     @Optional()
     @Inject(GatewayAnalyticsService)
     private readonly analyticsService?: GatewayAnalyticsService,
+    @Optional()
+    @Inject(GatewayCompanionService)
+    private readonly companionService?: GatewayCompanionService,
   ) {}
 
   @Get('consent')
@@ -76,6 +80,7 @@ export class StudentGatewayController {
     const studentId = request.authClaims?.sub ?? '';
     const result = this.studentService.withdrawConsent(studentId);
     this.recommendationService?.purgeForWithdrawnConsent(studentId);
+    this.companionService?.purgeForWithdrawnConsent(studentId);
     this.analyticsService?.ingestEvent({
       eventName: 'consent.updated.v1',
       participantIdPseudonym: `pseudo-${studentId.slice(-6)}`,

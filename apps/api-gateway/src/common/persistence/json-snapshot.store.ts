@@ -2,12 +2,21 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { Injectable } from '@nestjs/common';
 
+export interface StoredEvidence {
+  evidenceId: string;
+  missionCode: string;
+  dataUrl: string;
+  createdAt: string;
+}
+
 export interface DurableGatewaySnapshot {
   schemaVersion: '1.0.0';
   updatedAt: string;
   completedMissionsByStudent: Record<string, string[]>;
   withdrawnConsentStudents: string[];
   appliedClientEventIds: string[];
+  companionByStudent?: Record<string, Record<string, unknown>>;
+  evidenceByStudent?: Record<string, StoredEvidence[]>;
 }
 
 const EMPTY_SNAPSHOT: DurableGatewaySnapshot = {
@@ -79,6 +88,32 @@ export class GatewayJsonSnapshotStore {
     return this.state.appliedClientEventIds.includes(clientEventId);
   }
 
+  getCompanion(studentId: string): Record<string, unknown> | null {
+    return this.state.companionByStudent?.[studentId] ?? null;
+  }
+
+  saveCompanion(studentId: string, value: Record<string, unknown>): void {
+    this.state.companionByStudent ??= {};
+    this.state.companionByStudent[studentId] = value;
+    this.flushToDisk();
+  }
+
+  getEvidence(studentId: string): StoredEvidence[] {
+    return [...(this.state.evidenceByStudent?.[studentId] ?? [])];
+  }
+
+  saveEvidence(studentId: string, items: StoredEvidence[]): void {
+    this.state.evidenceByStudent ??= {};
+    this.state.evidenceByStudent[studentId] = items;
+    this.flushToDisk();
+  }
+
+  purgeCompanion(studentId: string): void {
+    delete this.state.companionByStudent?.[studentId];
+    delete this.state.evidenceByStudent?.[studentId];
+    this.flushToDisk();
+  }
+
   private loadFromDisk(): DurableGatewaySnapshot {
     if (!this.snapshotPath || !existsSync(this.snapshotPath)) {
       return {
@@ -97,6 +132,8 @@ export class GatewayJsonSnapshotStore {
         completedMissionsByStudent: parsed.completedMissionsByStudent ?? {},
         withdrawnConsentStudents: parsed.withdrawnConsentStudents ?? [],
         appliedClientEventIds: parsed.appliedClientEventIds ?? [],
+        companionByStudent: parsed.companionByStudent ?? {},
+        evidenceByStudent: parsed.evidenceByStudent ?? {},
       };
     } catch {
       return {

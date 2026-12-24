@@ -14,6 +14,8 @@ import { StandardErrorFilter } from './common/filters/standard-error.filter';
 import { GatewayJsonSnapshotStore } from './common/persistence/json-snapshot.store';
 import { GamificationGatewayController } from './gamification/gamification-gateway.controller';
 import { GatewayGamificationService } from './gamification/gateway-gamification.service';
+import { CompanionGatewayController } from './companion/companion-gateway.controller';
+import { GatewayCompanionService } from './companion/gateway-companion.service';
 import { HealthController } from './health/health.controller';
 import { GatewayRecommendationService } from './recommendation/gateway-recommendation.service';
 import { RecommendationGatewayController } from './recommendation/recommendation-gateway.controller';
@@ -51,6 +53,7 @@ import { GatewayAnalyticsService } from './analytics/gateway-analytics.service';
     FacilitatorGatewayController,
     AdminGatewayController,
     AnalyticsGatewayController,
+    CompanionGatewayController,
   ],
   providers: [
     GatewayJsonSnapshotStore,
@@ -64,6 +67,7 @@ import { GatewayAnalyticsService } from './analytics/gateway-analytics.service';
     GatewayFacilitatorService,
     GatewayAdminService,
     GatewayAnalyticsService,
+    GatewayCompanionService,
     JwtAuthGuard,
     RolesGuard,
     {
