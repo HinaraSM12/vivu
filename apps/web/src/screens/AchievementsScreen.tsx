@@ -3,7 +3,6 @@ import { AchievementBadge } from '../components/AchievementBadge';
 import { ScreenHeader } from '../components/ui';
 import { computeBadges } from '../features/companion/achievements';
 import { useCompanion } from '../features/companion/useCompanion';
-import { defaultGamificationClient } from '../features/gamification/gamification-client';
 
 export function AchievementsScreen({ vm }: { vm: VivuController }) {
   const { session, progressSummary } = vm;
@@ -13,7 +12,7 @@ export function AchievementsScreen({ vm }: { vm: VivuController }) {
 
   // Todas las misiones, sin importar el filtro activo en la lista.
   const badges = computeBadges(
-    defaultGamificationClient.listStudentMissions(userId, 'all', 'ALL'),
+    vm.allMissions,
     progressSummary.weeklyActiveDays,
     companion,
   );

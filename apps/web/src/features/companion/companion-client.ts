@@ -1,9 +1,9 @@
 /**
- * Funciones de acompañamiento que hoy viven solo en este dispositivo:
- * pasos marcados, puntos extra, avatar, misiones propias, utilidad de
- * recursos y "Sobre mí". Aún no existen en el backend.
+ * Funciones de acompañamiento: pasos marcados, puntos extra, avatar, misiones
+ * propias, utilidad de recursos, "Sobre mí" y cómo se ha sentido cada día.
  *
- * No guarda tokens ni preguntas sobre estado emocional.
+ * Sin servidor se guardan en este dispositivo. Con servidor se guardan allí y
+ * no se escriben en el dispositivo. No guarda tokens.
  */
 export interface AvatarChoice {
   skin: string;
@@ -19,6 +19,23 @@ export interface OwnMission {
   done: boolean[];
 }
 
+export const MOODS = [
+  { value: 1, label: 'Muy mal' },
+  { value: 2, label: 'Mal' },
+  { value: 3, label: 'Regular' },
+  { value: 4, label: 'Bien' },
+  { value: 5, label: 'Muy bien' },
+] as const;
+
+export type MoodValue = (typeof MOODS)[number]['value'];
+
+export interface FeelingEntry {
+  date: string;
+  /** null: eligió no responder ese día. */
+  mood: MoodValue | null;
+  note: string;
+}
+
 export interface CompanionState {
   checkedSteps: Record<string, number[]>;
   dailyDone: Record<string, DailyCode[]>;
@@ -29,6 +46,7 @@ export interface CompanionState {
   viewedResources: string[];
   recoveries: number;
   aboutMe: Record<string, string[]>;
+  feelings: FeelingEntry[];
 }
 
 export const DAILY_TASKS = {
@@ -56,6 +74,7 @@ const DEFAULT_STATE: CompanionState = {
   viewedResources: [],
   recoveries: 0,
   aboutMe: {},
+  feelings: [],
 };
 
 const STORAGE_PREFIX = 'vivu:companion:';
@@ -69,11 +88,29 @@ export function todayKey(now = new Date()): string {
 export class CompanionClient {
   private cache = new Map<string, CompanionState>();
   private listeners = new Set<() => void>();
+  private remoteSave: ((state: CompanionState) => void) | null = null;
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   };
+
+  /** Con servidor: cada cambio se envía y no se escribe en el dispositivo. */
+  connect(
+    userId: string,
+    remoteState: Partial<CompanionState> | null,
+    save: (state: CompanionState) => void,
+  ): void {
+    this.remoteSave = save;
+    this.cache.set(userId, { ...DEFAULT_STATE, ...(remoteState ?? {}) });
+    this.emit();
+  }
+
+  disconnect(): void {
+    this.remoteSave = null;
+    this.cache.clear();
+    this.emit();
+  }
 
   getState(userId: string): CompanionState {
     let state = this.cache.get(userId);
@@ -190,12 +227,34 @@ export class CompanionClient {
     if (answers.length > 0) this.claimDaily(userId, 'ABOUT_ME');
   }
 
+  /** Una respuesta por día; la nueva reemplaza a la anterior. */
+  recordFeeling(userId: string, mood: MoodValue | null, note = ''): void {
+    const state = this.getState(userId);
+    const date = todayKey();
+    this.save(userId, {
+      ...state,
+      feelings: [
+        ...state.feelings.filter((entry) => entry.date !== date),
+        { date, mood, note: note.trim().slice(0, 280) },
+      ].slice(-60),
+    });
+  }
+
+  clearFeelings(userId: string): void {
+    this.save(userId, { ...this.getState(userId), feelings: [] });
+  }
+
   /** Se llama al retirar el consentimiento. */
   clearPersonalContext(userId: string): void {
-    this.save(userId, { ...this.getState(userId), aboutMe: {} });
+    this.save(userId, {
+      ...this.getState(userId),
+      aboutMe: {},
+      feelings: [],
+    });
   }
 
   reset(): void {
+    this.remoteSave = null;
     this.cache.clear();
     try {
       Object.keys(window.localStorage)
@@ -224,13 +283,17 @@ export class CompanionClient {
 
   private save(userId: string, state: CompanionState): void {
     this.cache.set(userId, state);
-    try {
-      window.localStorage.setItem(
-        STORAGE_PREFIX + userId,
-        JSON.stringify(state),
-      );
-    } catch {
-      // Se conserva en memoria durante la sesión.
+    if (this.remoteSave) {
+      this.remoteSave(state);
+    } else {
+      try {
+        window.localStorage.setItem(
+          STORAGE_PREFIX + userId,
+          JSON.stringify(state),
+        );
+      } catch {
+        // Se conserva en memoria durante la sesión.
+      }
     }
     this.emit();
   }

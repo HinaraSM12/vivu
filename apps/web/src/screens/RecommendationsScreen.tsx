@@ -1,4 +1,13 @@
 import type { VivuController } from '../app/useVivuController';
+import type { StudentRecommendationAction } from '../features/recommendations/recommendation-client';
+
+const ACTION_LABELS: Record<StudentRecommendationAction, string> = {
+  ACCEPT: 'aceptada',
+  POSTPONE: 'para después',
+  EDIT: 'ajustada a tu ritmo',
+  REJECT: 'rechazada',
+  DISMISS_SIMILAR: 'no mostrar parecidas',
+};
 
 export function RecommendationsScreen({ vm }: { vm: VivuController }) {
   const {
@@ -13,28 +22,30 @@ export function RecommendationsScreen({ vm }: { vm: VivuController }) {
     <div style={{ marginTop: '1rem' }}>
       <h2>Recomendaciones explicadas</h2>
       <p className="subtitle">
-        Máximo 3 sugerencias priorizadas por reglas deterministas (v 1.0.0). Tú
-        decides qué hacer con cada una.
+        Hasta 3 sugerencias según lo que nos contaste. Tú decides qué hacer con
+        cada una.
       </p>
-      <details className="dev-tools">
-        <summary>Herramientas de prueba</summary>
-        <div className="actions" style={{ marginBottom: '0.75rem' }}>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => handleRefreshRecommendations('contextual')}
-          >
-            Actualizar con explicación IA (ONLINE_AI)
-          </button>
-          <button
-            type="button"
-            className="btn btn-tertiary"
-            onClick={() => handleRefreshRecommendations('simulate_failure')}
-          >
-            Probar fallback determinista (ONLINE_RULES)
-          </button>
-        </div>
-      </details>
+      {import.meta.env.DEV ? (
+        <details className="dev-tools">
+          <summary>Herramientas de prueba</summary>
+          <div className="actions" style={{ marginBottom: '0.75rem' }}>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => handleRefreshRecommendations('contextual')}
+            >
+              Actualizar con explicación IA (ONLINE_AI)
+            </button>
+            <button
+              type="button"
+              className="btn btn-tertiary"
+              onClick={() => handleRefreshRecommendations('simulate_failure')}
+            >
+              Probar fallback determinista (ONLINE_RULES)
+            </button>
+          </div>
+        </details>
+      ) : null}
 
       <div className="form-field" style={{ marginBottom: '0.75rem' }}>
         <label htmlFor="rec-edit-note">
@@ -55,31 +66,21 @@ export function RecommendationsScreen({ vm }: { vm: VivuController }) {
           className="card"
           style={{ marginBottom: '0.75rem' }}
         >
-          <h4>
-            {rec.title} <span className="badge-pill">{rec.missionId}</span>{' '}
-            <span className="badge-pill">{rec.source}</span>
-          </h4>
+          <h3>{rec.title}</h3>
           <p>{rec.summary}</p>
           <p>
-            <strong>¿Por qué ves esta recomendación?</strong>{' '}
-            {rec.whyThisRecommendation}
+            <strong>¿Por qué ves esto?</strong> {rec.whyThisRecommendation}
           </p>
-          <p className="subtitle">
-            Motivo: {rec.reasonCode} · Esfuerzo: {rec.effort} (
-            {rec.estimatedMinutes} min) · Puntaje determinista: {rec.score} ·
-            Regla v{rec.ruleVersion}
-            {rec.fallbackUsed ? ' · Fallback determinista activo' : ''}
-          </p>
+          <p className="subtitle">Toma unos {rec.estimatedMinutes} minutos.</p>
           {rec.resourceTitle ? (
             <p className="subtitle">
-              Apoyo institucional verificado (PUBLISHED):{' '}
-              <strong>{rec.resourceTitle}</strong> ({rec.resourceId})
+              Apoyo que te puede servir: <strong>{rec.resourceTitle}</strong>
             </p>
           ) : null}
           {rec.studentAction ? (
             <p>
-              <strong>Tu decisión registrada: {rec.studentAction}</strong>
-              {rec.editedNotes ? ` — Nota: ${rec.editedNotes}` : ''}
+              <strong>Tu decisión: {ACTION_LABELS[rec.studentAction]}</strong>
+              {rec.editedNotes ? ` · Nota: ${rec.editedNotes}` : ''}
             </p>
           ) : null}
           <div className="actions" style={{ marginTop: '0.5rem' }}>

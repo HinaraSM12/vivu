@@ -1,218 +1,177 @@
-import { defaultAdminClient } from '../features/admin/admin-client';
-import { defaultAnalyticsClient } from '../features/analytics/analytics-client';
+import { type FormEvent, useState } from 'react';
 import type { VivuController } from '../app/useVivuController';
+import { ScreenHeader } from '../components/ui';
+import type { AdminRecommenderWeightsView } from '../features/admin/admin-client';
+
+type WeightKey = keyof Omit<AdminRecommenderWeightsView, 'version'>;
+
+const WEIGHT_LABELS: Record<WeightKey, string> = {
+  needFit: 'Se ajusta a lo que necesita',
+  timeFit: 'Cabe en su tiempo',
+  difficultyFit: 'Dificultad adecuada',
+  continuityFit: 'Da continuidad',
+  resourceFit: 'Hay un apoyo disponible',
+  diversityFit: 'Variedad',
+};
+
+const ACTION_LABELS: Record<string, string> = {
+  INITIALIZE_PILOT_DEFAULTS: 'Configuración inicial del piloto',
+  UPDATE_RECOMMENDER_CONFIG: 'Cambio de pesos del recomendador',
+  GENERATE_ANONYMIZED_EXPORT: 'Exportación anónima',
+  ASSIGN_FACILITATOR: 'Asignación de facilitación',
+};
+
+const percent = (value: number) => `${Math.round(value * 100)} %`;
+
+function WeightsForm({
+  weights,
+  onSave,
+}: {
+  weights: AdminRecommenderWeightsView;
+  onSave: VivuController['handleUpdateWeights'];
+}) {
+  const keys = Object.keys(WEIGHT_LABELS) as WeightKey[];
+  const [values, setValues] = useState(
+    () =>
+      Object.fromEntries(
+        keys.map((key) => [key, Math.round(weights[key] * 100)]),
+      ) as Record<WeightKey, number>,
+  );
+  const total = keys.reduce((sum, key) => sum + (values[key] || 0), 0);
+
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    onSave(
+      Object.fromEntries(keys.map((key) => [key, values[key] / 100])) as Record<
+        WeightKey,
+        number
+      >,
+    );
+  };
+
+  return (
+    <form onSubmit={submit}>
+      {keys.map((key) => (
+        <div key={key} className="form-field">
+          <label htmlFor={`weight-${key}`}>{WEIGHT_LABELS[key]} (%)</label>
+          <input
+            id={`weight-${key}`}
+            className="vivu-input"
+            type="number"
+            min={0}
+            max={100}
+            value={values[key]}
+            onChange={(e) =>
+              setValues({ ...values, [key]: Number(e.target.value) })
+            }
+          />
+        </div>
+      ))}
+      <p role="status">
+        Total: <strong>{total} %</strong>
+        {total === 100 ? '' : ' (debe sumar 100 %)'}
+      </p>
+      <button
+        type="submit"
+        className="btn btn-primary"
+        disabled={total !== 100}
+      >
+        Guardar pesos
+      </button>
+    </form>
+  );
+}
 
 export function AdminScreen({ vm }: { vm: VivuController }) {
   const {
     session,
-    activeSection,
-    setStatusBanner,
     adminWeights,
-    setAdminWeights,
     adminAuditLogs,
-    setAdminAuditLogs,
     adminExport,
-    setAdminExport,
     pilotAnalytics,
-    setPilotAnalytics,
+    handleUpdateWeights,
+    handleGenerateExport,
   } = vm;
-  if (!session) return null;
+  if (!session || !adminWeights || !pilotAnalytics) return null;
+
+  const { usageAndContinuity: usage, recommendations, qoe } = pilotAnalytics;
+  const stats = [
+    ['Adherencia semanal', percent(usage.weeklyAdherenceRate)],
+    ['Siguen en la semana 4', percent(usage.retentionWeek4Rate)],
+    ['Siguen en la semana 10', percent(usage.retentionWeek10Rate)],
+    ['Misiones completadas', percent(usage.missionCompletionRate)],
+    ['Sugerencias aceptadas', percent(recommendations.acceptanceRate)],
+    ['Autonomía percibida', `${qoe.autonomyScore} de 5`],
+  ];
 
   return (
-    <div>
-      <h2>Operación del Piloto y Administración — {activeSection}</h2>
-      <p className="subtitle">
-        Gestión de usuarios, asignaciones, catálogos de misiones y recursos
-        autorizados, reglas de ludificación y exportación anonimizada. Todas las
-        mutaciones requieren conexión activa.
-      </p>
+    <div className="stack">
+      <ScreenHeader
+        tone="blue"
+        pose="estudia"
+        title="Administración del piloto"
+        subtitle="Recomendador, exportación anónima e indicadores."
+      />
 
-      <div className="panel" style={{ marginTop: '0.75rem' }}>
-        <h3>
-          Reglas del recomendador y pesos deterministas (v
-          {adminWeights.version})
-        </h3>
-        <p className="subtitle">
-          needFit: {adminWeights.needFit} · timeFit: {adminWeights.timeFit} ·
-          difficultyFit: {adminWeights.difficultyFit} · continuityFit:{' '}
-          {adminWeights.continuityFit} · resourceFit: {adminWeights.resourceFit}{' '}
-          · diversityFit: {adminWeights.diversityFit} (Suma = 1.00)
+      <section className="card">
+        <h3>Indicadores del piloto</h3>
+        <p className="alert-info">
+          Datos de ejemplo: todavía no se calculan a partir del uso real.
         </p>
-        <div className="actions">
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => {
-              const nextState = defaultAdminClient.updateWeights(
-                session.user.userId,
-                {
-                  needFit: 0.35,
-                  timeFit: 0.2,
-                  difficultyFit: 0.15,
-                  continuityFit: 0.15,
-                  resourceFit: 0.1,
-                  diversityFit: 0.05,
-                },
-              );
-              setAdminWeights(nextState.weights);
-              setAdminAuditLogs(nextState.auditLogs);
-              setStatusBanner(
-                `Pesos del recomendador actualizados a versión ${nextState.weights.version} con suma verificada = 1.00.`,
-              );
-            }}
-          >
-            Aplicar ajuste de pesos (needFit 0.35 / resourceFit 0.10)
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => {
-              const exported = defaultAdminClient.generateExport(
-                session.user.userId,
-              );
-              setAdminExport(exported);
-              setAdminAuditLogs(defaultAdminClient.getState().auditLogs);
-              setStatusBanner(
-                `Exportación anonimizada ${exported.exportId} generada con ${exported.participantCount} participantes y cero PII (ADR-003).`,
-              );
-            }}
-          >
-            Exportar dataset anonimizado de investigación
-          </button>
-        </div>
+        <dl className="stat-grid">
+          {stats.map(([label, value]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
 
+      <section className="card">
+        <h3>Pesos del recomendador (versión {adminWeights.version})</h3>
+        <p className="muted">Qué tanto pesa cada criterio al sugerir.</p>
+        <WeightsForm
+          key={adminWeights.version}
+          weights={adminWeights}
+          onSave={handleUpdateWeights}
+        />
+      </section>
+
+      <section className="card">
+        <h3>Exportación anónima para la investigación</h3>
+        <p className="muted">No incluye nombres ni correos.</p>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={handleGenerateExport}
+        >
+          Generar exportación
+        </button>
         {adminExport ? (
-          <div style={{ marginTop: '0.75rem' }}>
-            <h4>
-              Última exportación anonimizada ({adminExport.exportId} ·
-              containsPii: false):
-            </h4>
-            <ul>
-              {adminExport.records.map((row) => (
-                <li key={row.participantIdPseudonym}>
-                  <strong>{row.participantIdPseudonym}</strong> — Semestre{' '}
-                  {row.cohortSemester} · Misiones completadas:{' '}
-                  {row.completedMissionsCount} · Recomendaciones aceptadas:{' '}
-                  {row.acceptedRecommendationsCount}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
-
-        <div style={{ marginTop: '0.75rem' }}>
-          <h4>Bitácora de auditoría administrativa:</h4>
           <ul>
-            {adminAuditLogs.map((log) => (
-              <li key={log.auditId}>
-                <strong>{log.action}</strong> sobre{' '}
-                <code>{log.targetEntity}</code> ({log.createdAt})
+            {adminExport.records.map((row) => (
+              <li key={row.participantIdPseudonym}>
+                <strong>{row.participantIdPseudonym}</strong>: semestre{' '}
+                {row.cohortSemester}, {row.completedMissionsCount} misiones,{' '}
+                {row.acceptedRecommendationsCount} sugerencias aceptadas
               </li>
             ))}
           </ul>
-        </div>
-      </div>
+        ) : null}
+      </section>
 
-      <div className="panel" style={{ marginTop: '0.75rem' }}>
-        <h3>
-          Analítica Longitudinal y Preparación del Piloto (Sprint 9 ·
-          schemaVersion {pilotAnalytics.schemaVersion})
-        </h3>
-        <p className="subtitle">
-          Eventos canónicos registrados:{' '}
-          <strong>{pilotAnalytics.canonicalEventsCount}</strong> · Adherencia
-          semanal:{' '}
-          <strong>
-            {Math.round(
-              pilotAnalytics.usageAndContinuity.weeklyAdherenceRate * 100,
-            )}
-            %
-          </strong>{' '}
-          · Retención S1/S4/S10:{' '}
-          <strong>
-            {Math.round(
-              pilotAnalytics.usageAndContinuity.retentionWeek1Rate * 100,
-            )}
-            % /{' '}
-            {Math.round(
-              pilotAnalytics.usageAndContinuity.retentionWeek4Rate * 100,
-            )}
-            % /{' '}
-            {Math.round(
-              pilotAnalytics.usageAndContinuity.retentionWeek10Rate * 100,
-            )}
-            %
-          </strong>
-        </p>
-        <p className="subtitle">
-          KPI Recomendaciones — Aceptación:{' '}
-          <strong>
-            {Math.round(pilotAnalytics.recommendations.acceptanceRate * 100)}%
-          </strong>{' '}
-          · Conversión a recurso PUBLISHED:{' '}
-          <strong>
-            {Math.round(
-              pilotAnalytics.recommendations
-                .institutionalResourceConversionRate * 100,
-            )}
-            %
-          </strong>{' '}
-          · Calidad LLM — Groundedness:{' '}
-          <strong>
-            {Math.round(pilotAnalytics.llmQuality.groundednessRate * 100)}%
-          </strong>{' '}
-          · Alucinaciones:{' '}
-          <strong>{pilotAnalytics.llmQuality.hallucinationCount}</strong>
-        </p>
-        <p className="subtitle">
-          QoE (ISO 9241-11/210) — Autonomía:{' '}
-          <strong>{pilotAnalytics.qoe.autonomyScore}/5</strong> · Baja
-          vigilancia percibida:{' '}
-          <strong>{pilotAnalytics.qoe.lowSurveillancePerceptionScore}/5</strong>{' '}
-          · QoS — Latencia P50/P95:{' '}
-          <strong>
-            {pilotAnalytics.qos.latencyP50Ms}ms /{' '}
-            {pilotAnalytics.qos.latencyP95Ms}ms
-          </strong>{' '}
-          · Disponibilidad:{' '}
-          <strong>
-            {(pilotAnalytics.qos.pilotAvailabilityRate * 100).toFixed(1)}%
-          </strong>
-        </p>
-
-        <div className="actions" style={{ marginTop: '0.5rem' }}>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => {
-              const updated =
-                defaultAnalyticsClient.recordSampleTelemetryEvent();
-              setPilotAnalytics(updated);
-              setStatusBanner(
-                `Evento canónico seudonimizado ingerido (${updated.canonicalEventsCount} eventos registrados · 100% readiness checks aprobados).`,
-              );
-            }}
-          >
-            Verificar ingesta de evento canónico y checklist de piloto
-          </button>
-        </div>
-
-        <h4 style={{ marginTop: '0.75rem' }}>
-          Checklist de alistamiento del piloto longitudinal (
-          {pilotAnalytics.allReadinessChecksPassed ? 'APROBADO' : 'PENDIENTE'}
-          ):
-        </h4>
+      <section className="card">
+        <h3>Historial de cambios</h3>
         <ul>
-          {pilotAnalytics.readinessChecks.map((chk) => (
-            <li key={chk.checkCode}>
-              <strong>
-                [{chk.passed ? 'OK' : 'PENDIENTE'}] {chk.checkCode}
-              </strong>{' '}
-              — {chk.title}: {chk.evidenceSummary}
+          {adminAuditLogs.map((log) => (
+            <li key={log.auditId}>
+              {ACTION_LABELS[log.action] ?? log.action} ·{' '}
+              {new Date(log.createdAt).toLocaleDateString('es-CO')}
             </li>
           ))}
         </ul>
-      </div>
+      </section>
     </div>
   );
 }

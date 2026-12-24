@@ -2,6 +2,8 @@ import type { VivuController } from '../app/useVivuController';
 import { Avatar } from '../components/Avatar';
 import { Icon, Igu, LinkCard, Meter } from '../components/ui';
 import { useCompanion } from '../features/companion/useCompanion';
+import { FeelingCard } from './FeelingCard';
+import { WeeklyCheckin } from './WeeklyCheckin';
 
 export function HomeScreen({ vm }: { vm: VivuController }) {
   const {
@@ -11,9 +13,7 @@ export function HomeScreen({ vm }: { vm: VivuController }) {
     missions,
     progressSummary,
     recoveryState,
-    submittedSurveyCodes,
     handleActivateRecovery,
-    handleSubmitMicroSurvey,
   } = vm;
   const companion = useCompanion(session?.user.userId ?? '');
   if (!progressSummary || !session) return null;
@@ -23,6 +23,7 @@ export function HomeScreen({ vm }: { vm: VivuController }) {
 
   return (
     <div className="stack">
+      <h2 className="sr-only">Inicio</h2>
       <div className="scene">
         <span className="scene-walker">
           <Igu pose="hola" size={140} motion="none" />
@@ -45,6 +46,8 @@ export function HomeScreen({ vm }: { vm: VivuController }) {
         </div>
       </section>
       <p className="muted">{progressSummary.continuityMessage}</p>
+
+      <FeelingCard vm={vm} />
 
       <div className="quick-tiles">
         <button
@@ -133,23 +136,7 @@ export function HomeScreen({ vm }: { vm: VivuController }) {
         </section>
       ) : null}
 
-      <section className="card">
-        <h3>Check-in semanal</h3>
-        <p className="muted">4 preguntas, menos de 2 minutos.</p>
-        {submittedSurveyCodes.includes('SUR-WEEKLY-V1') ? (
-          <p>
-            <strong>Check-in semanal completado esta semana.</strong>
-          </p>
-        ) : (
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => handleSubmitMicroSurvey('SUR-WEEKLY-V1')}
-          >
-            Responder check-in semanal
-          </button>
-        )}
-      </section>
+      <WeeklyCheckin vm={vm} />
     </div>
   );
 }

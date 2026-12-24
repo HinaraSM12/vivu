@@ -29,8 +29,9 @@ export function ConsentScreen({ vm }: { vm: VivuController }) {
           Usamos tu contexto autorreportado (programa, semestre, disponibilidad
           y prácticas) junto con reglas de Vivu y apoyo de IA solo para
           explicarte y sugerirte misiones y recursos institucionales
-          autorizados. Puedes retirar tu consentimiento en cualquier momento
-          desde tu Perfil.
+          autorizados. Si subes fotos como evidencia o respondes cómo te
+          sientes, es opcional y solo tú lo ves. Puedes retirar tu
+          consentimiento en cualquier momento desde tu Perfil, y lo borramos.
         </p>
       </div>
 
@@ -53,8 +54,8 @@ export function ConsentScreen({ vm }: { vm: VivuController }) {
             checked={allowOptionalWellbeing}
             onChange={(e) => setAllowOptionalWellbeing(e.target.checked)}
           />{' '}
-          Autorizo incluir mi autopercepción opcional de bienestar/motivación
-          para ajustar mejor la carga de mis misiones.
+          Autorizo las preguntas opcionales sobre mi motivación y cómo me siento
+          cada día. Puedo no responder y borrar mis respuestas.
         </label>
       </div>
 

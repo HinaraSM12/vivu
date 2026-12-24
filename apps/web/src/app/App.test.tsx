@@ -1,4 +1,11 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { defaultCompanionClient } from '../features/companion/companion-client';
 import { defaultAuthClient } from '../features/auth/auth-client';
@@ -6,6 +13,13 @@ import { defaultGamificationClient } from '../features/gamification/gamification
 import { defaultSprint4Client } from '../features/resources-surveys-recovery/sprint4-client';
 import { defaultStudentContextClient } from '../features/student/student-context-client';
 import { App } from './App';
+
+/** Las acciones son asíncronas: se espera a que terminen antes de comprobar. */
+async function click(element: Element) {
+  await act(async () => {
+    fireEvent.click(element);
+  });
+}
 
 describe('App (Sprints 1–6 — Identity, Consent, Onboarding, Missions, Resources, Surveys, Recovery, Recommender & Offline Sync)', () => {
   beforeEach(() => {
@@ -20,7 +34,7 @@ describe('App (Sprints 1–6 — Identity, Consent, Onboarding, Missions, Resour
     cleanup();
   });
 
-  it('renders the Vivu platform shell and Login screen by default', () => {
+  it('renders the Vivu platform shell and Login screen by default', async () => {
     render(<App />);
 
     expect(
@@ -35,10 +49,10 @@ describe('App (Sprints 1–6 — Identity, Consent, Onboarding, Missions, Resour
     ).toBeInTheDocument();
   });
 
-  it('guía a un estudiante recién registrado por Consentimiento (STU-03) y el Wizard de 5 pasos (STU-04..08) antes de llegar a Inicio', () => {
+  it('guía a un estudiante recién registrado por Consentimiento (STU-03) y el Wizard de 5 pasos (STU-04..08) antes de llegar a Inicio', async () => {
     render(<App />);
 
-    fireEvent.click(
+    await click(
       screen.getByRole('button', {
         name: /¿aún no tienes cuenta\? crear cuenta de estudiante/i,
       }),
@@ -57,7 +71,7 @@ describe('App (Sprints 1–6 — Identity, Consent, Onboarding, Missions, Resour
       target: { value: 'MiClaveSegura#2026' },
     });
 
-    fireEvent.click(screen.getByRole('button', { name: /^crear cuenta$/i }));
+    await click(screen.getByRole('button', { name: /^crear cuenta$/i }));
 
     // 1. Pantalla de Consentimiento informado (STU-03)
     expect(
@@ -66,12 +80,12 @@ describe('App (Sprints 1–6 — Identity, Consent, Onboarding, Missions, Resour
       }),
     ).toBeInTheDocument();
 
-    fireEvent.click(
+    await click(
       screen.getByLabelText(
         /he leído la información del estudio y acepto participar voluntariamente/i,
       ),
     );
-    fireEvent.click(
+    await click(
       screen.getByRole('button', {
         name: /aceptar consentimiento y continuar/i,
       }),
@@ -82,19 +96,19 @@ describe('App (Sprints 1–6 — Identity, Consent, Onboarding, Missions, Resour
     fireEvent.change(screen.getByLabelText(/programa de ingeniería/i), {
       target: { value: 'Ingeniería Química' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /siguiente paso/i }));
+    await click(screen.getByRole('button', { name: /siguiente paso/i }));
 
     expect(screen.getByText(/paso 2 de 5/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /siguiente paso/i }));
+    await click(screen.getByRole('button', { name: /siguiente paso/i }));
 
     expect(screen.getByText(/paso 3 de 5/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /siguiente paso/i }));
+    await click(screen.getByRole('button', { name: /siguiente paso/i }));
 
     expect(screen.getByText(/paso 4 de 5/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /siguiente paso/i }));
+    await click(screen.getByRole('button', { name: /siguiente paso/i }));
 
     expect(screen.getByText(/paso 5 de 5/i)).toBeInTheDocument();
-    fireEvent.click(
+    await click(
       screen.getByRole('button', {
         name: /finalizar onboarding y guardar perfil/i,
       }),
@@ -109,12 +123,10 @@ describe('App (Sprints 1–6 — Identity, Consent, Onboarding, Missions, Resour
     expect(screen.getByText(/ingeniería química/i)).toBeInTheDocument();
   });
 
-  it('permite editar el perfil (STU-19) y retirar el consentimiento voluntariamente (STU-20)', () => {
+  it('permite editar el perfil (STU-19) y retirar el consentimiento voluntariamente (STU-20)', async () => {
     render(<App />);
 
-    fireEvent.click(
-      screen.getByRole('button', { name: /entrar como student/i }),
-    );
+    await click(screen.getByRole('button', { name: /entrar como student/i }));
 
     expect(
       screen.getByRole('heading', {
@@ -123,7 +135,7 @@ describe('App (Sprints 1–6 — Identity, Consent, Onboarding, Missions, Resour
     ).toBeInTheDocument();
 
     // Ir a Perfil
-    fireEvent.click(screen.getByRole('button', { name: /^perfil$/i }));
+    await click(screen.getByRole('button', { name: /^perfil$/i }));
     expect(
       screen.getByRole('heading', {
         name: /perfil y privacidad/i,
@@ -136,15 +148,15 @@ describe('App (Sprints 1–6 — Identity, Consent, Onboarding, Missions, Resour
         target: { value: '240' },
       },
     );
-    fireEvent.click(
+    await click(
       screen.getByRole('button', { name: /guardar cambios de perfil/i }),
     );
 
     expect(screen.getByText(/240 min por semana/i)).toBeInTheDocument();
 
     // Volver a Perfil y retirar consentimiento
-    fireEvent.click(screen.getByRole('button', { name: /^perfil$/i }));
-    fireEvent.click(
+    await click(screen.getByRole('button', { name: /^perfil$/i }));
+    await click(
       screen.getByRole('button', {
         name: /retirar consentimiento del estudio/i,
       }),
@@ -160,39 +172,35 @@ describe('App (Sprints 1–6 — Identity, Consent, Onboarding, Missions, Resour
     ).toBeInTheDocument();
   });
 
-  it('bloquea con 403 cuando un STUDENT intenta abrir rutas de ADMIN o FACILITATOR y muestra shells por rol', () => {
+  it('bloquea con 403 cuando un STUDENT intenta abrir rutas de ADMIN o FACILITATOR y muestra shells por rol', async () => {
     render(<App />);
 
-    fireEvent.click(
-      screen.getByRole('button', { name: /entrar como student/i }),
-    );
+    await click(screen.getByRole('button', { name: /entrar como student/i }));
 
-    fireEvent.click(screen.getByRole('button', { name: /probar ruta admin/i }));
+    await click(screen.getByRole('button', { name: /probar ruta admin/i }));
     expect(
       screen.getByRole('heading', { name: /acceso no autorizado \(403\)/i }),
     ).toBeInTheDocument();
 
-    fireEvent.click(
+    await click(
       screen.getByRole('button', { name: /volver a mi panel \(student\)/i }),
     );
-    fireEvent.click(screen.getByRole('button', { name: /cerrar sesión/i }));
+    await click(screen.getByRole('button', { name: /cerrar sesión/i }));
 
-    fireEvent.click(
+    await click(
       screen.getByRole('button', { name: /entrar como facilitator/i }),
     );
     expect(
       screen.getByRole('heading', {
-        name: /panel de acompañamiento \(facilitator\) — resumen/i,
+        name: /^acompañamiento$/i,
       }),
     ).toBeInTheDocument();
   });
 
-  it('permite explorar misiones (STU-10), ver detalle (STU-11), completar una misión con feedback positivo (STU-13) y subir de nivel personal (STU-14)', () => {
+  it('permite explorar misiones (STU-10), ver detalle (STU-11), completar una misión con feedback positivo (STU-13) y subir de nivel personal (STU-14)', async () => {
     render(<App />);
 
-    fireEvent.click(
-      screen.getByRole('button', { name: /entrar como student/i }),
-    );
+    await click(screen.getByRole('button', { name: /entrar como student/i }));
 
     // En Inicio (STU-09) se muestra Nivel 1: Exploración (2 misiones completadas)
     expect(
@@ -200,7 +208,7 @@ describe('App (Sprints 1–6 — Identity, Consent, Onboarding, Missions, Resour
     ).toBeInTheDocument();
 
     // Ir a Misiones (STU-10)
-    fireEvent.click(
+    await click(
       screen.getByRole('button', { name: /explorar misiones de la semana/i }),
     );
     expect(
@@ -210,7 +218,7 @@ describe('App (Sprints 1–6 — Identity, Consent, Onboarding, Missions, Resour
     ).toBeInTheDocument();
 
     // Abrir detalle de MIS-PLAN-02 (STU-11)
-    fireEvent.click(
+    await click(
       screen.getByRole('button', {
         name: /ver detalle: diseña dos bloques de estudio de 45 minutos/i,
       }),
@@ -222,7 +230,7 @@ describe('App (Sprints 1–6 — Identity, Consent, Onboarding, Missions, Resour
     ).toBeInTheDocument();
 
     // Completar misión y verificar feedback positivo (STU-13) + logro desbloqueado
-    fireEvent.click(screen.getByRole('button', { name: /completar misión/i }));
+    await click(screen.getByRole('button', { name: /completar misión/i }));
     expect(
       screen.getByRole('heading', {
         name: /misión completada: diseña dos bloques de estudio de 45 minutos/i,
@@ -233,7 +241,7 @@ describe('App (Sprints 1–6 — Identity, Consent, Onboarding, Missions, Resour
     ).toBeInTheDocument();
 
     // Ir a Progreso (STU-14) y comprobar Nivel 2: Constancia inicial con 3 misiones completadas
-    fireEvent.click(screen.getByRole('button', { name: /^ver progreso$/i }));
+    await click(screen.getByRole('button', { name: /^ver progreso$/i }));
     expect(
       screen.getByRole('heading', {
         name: /nivel personal 2: constancia inicial/i,
@@ -241,15 +249,13 @@ describe('App (Sprints 1–6 — Identity, Consent, Onboarding, Missions, Resour
     ).toBeInTheDocument();
   });
 
-  it('permite activar el modo recuperación sin castigo (STU-15), responder el check-in semanal (STU-18) y consultar recursos PUBLISHED excluyendo inactivos (STU-17)', () => {
+  it('permite activar el modo recuperación sin castigo (STU-15), responder el check-in semanal (STU-18) y consultar recursos PUBLISHED excluyendo inactivos (STU-17)', async () => {
     render(<App />);
 
-    fireEvent.click(
-      screen.getByRole('button', { name: /entrar como student/i }),
-    );
+    await click(screen.getByRole('button', { name: /entrar como student/i }));
 
     // Activar modo recuperación (STU-15)
-    fireEvent.click(
+    await click(
       screen.getByRole('button', {
         name: /retomar con microacción de 5 min/i,
       }),
@@ -259,17 +265,23 @@ describe('App (Sprints 1–6 — Identity, Consent, Onboarding, Missions, Resour
     ).toBeInTheDocument();
 
     // Responder check-in semanal (STU-18)
-    fireEvent.click(
+    await click(
       screen.getByRole('button', {
         name: /responder check-in semanal/i,
       }),
     );
+    for (const group of screen
+      .getAllByRole('group')
+      .filter((element) => element.querySelector('input[type="radio"]'))) {
+      await click(within(group).getByLabelText('4'));
+    }
+    await click(screen.getByRole('button', { name: /enviar respuestas/i }));
     expect(
       screen.getByText(/check-in semanal completado esta semana/i),
     ).toBeInTheDocument();
 
     // Ir a Recursos (STU-17) y comprobar que aparecen los 5 recursos PUBLISHED y no RES-ARCH-01
-    fireEvent.click(screen.getByRole('button', { name: /^recursos$/i }));
+    await click(screen.getByRole('button', { name: /^recursos$/i }));
     expect(
       screen.getByRole('heading', {
         name: /catálogo de recursos institucionales verificados/i,
@@ -283,14 +295,12 @@ describe('App (Sprints 1–6 — Identity, Consent, Onboarding, Missions, Resour
     ).not.toBeInTheDocument();
   });
 
-  it('muestra hasta 3 recomendaciones explicadas (STU-16), soporta fallback determinista (ONLINE_RULES) y registra las 5 acciones de agencia del estudiante', () => {
+  it('muestra hasta 3 recomendaciones explicadas (STU-16), soporta fallback determinista (ONLINE_RULES) y registra las 5 acciones de agencia del estudiante', async () => {
     render(<App />);
 
-    fireEvent.click(
-      screen.getByRole('button', { name: /entrar como student/i }),
-    );
+    await click(screen.getByRole('button', { name: /entrar como student/i }));
 
-    fireEvent.click(screen.getByRole('button', { name: /^recomendaciones$/i }));
+    await click(screen.getByRole('button', { name: /^recomendaciones$/i }));
     expect(
       screen.getByRole('heading', {
         name: /recomendaciones explicadas/i,
@@ -298,7 +308,7 @@ describe('App (Sprints 1–6 — Identity, Consent, Onboarding, Missions, Resour
     ).toBeInTheDocument();
 
     // Probar fallback determinista (ONLINE_RULES)
-    fireEvent.click(
+    await click(
       screen.getByRole('button', {
         name: /probar fallback determinista \(online_rules\)/i,
       }),
@@ -311,142 +321,112 @@ describe('App (Sprints 1–6 — Identity, Consent, Onboarding, Missions, Resour
     const editButtons = screen.getAllByRole('button', {
       name: /^editar meta$/i,
     });
-    fireEvent.click(editButtons[0]!);
+    await click(editButtons[0]!);
     expect(
-      screen.getByText(/tu decisión registrada: edit/i),
+      screen.getByText(/tu decisión: ajustada a tu ritmo/i),
     ).toBeInTheDocument();
   });
 
-  it('permite operar en modo sin conexión (STU-21), encolar acciones en Outbox, generar recomendaciones OFFLINE_RULES y sincronizar al reconectar', () => {
+  it('permite operar en modo sin conexión (STU-21), encolar acciones en Outbox, generar recomendaciones OFFLINE_RULES y sincronizar al reconectar', async () => {
     render(<App />);
 
-    fireEvent.click(
-      screen.getByRole('button', { name: /entrar como student/i }),
-    );
+    await click(screen.getByRole('button', { name: /entrar como student/i }));
 
-    fireEvent.click(screen.getByRole('button', { name: /^sincronización$/i }));
+    await click(screen.getByRole('button', { name: /^sincronización$/i }));
     expect(
       screen.getByRole('heading', {
-        name: /sincronización local-first y cola outbox \(stu-21 · adr-005\)/i,
+        name: /^sincronización$/i,
       }),
     ).toBeInTheDocument();
 
-    fireEvent.click(
+    await click(
       screen.getByRole('button', {
-        name: /simular modo sin conexión \(offline\)/i,
+        name: /simular sin conexión/i,
       }),
     );
     expect(
-      screen.getByText(/modo sin conexión \(offline\) activo/i),
+      screen.getByText(/avances se guardan en este dispositivo/i),
     ).toBeInTheDocument();
 
-    fireEvent.click(
+    await click(
       screen.getByRole('button', {
-        name: /registrar acción en cola outbox/i,
+        name: /simular un cambio pendiente/i,
       }),
     );
-    expect(
-      screen.getByText(/acción guardada en la cola outbox/i),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/cambio guardado/i)).toBeInTheDocument();
 
-    fireEvent.click(
+    await click(
       screen.getByRole('button', {
-        name: /sincronizar cola outbox ahora/i,
+        name: /enviar cambios ahora/i,
       }),
     );
     expect(
-      screen.getByText(
-        /cola outbox sincronizada idempotentemente con el servidor/i,
-      ),
+      screen.getByText(/tus cambios pendientes ya se enviaron/i),
     ).toBeInTheDocument();
   });
 
-  it('permite al FACILITATOR consultar su cohorte asignada con señales no estigmatizantes y registrar notas y compromisos compartidos (Sprint 7)', () => {
+  it('permite al FACILITATOR consultar su cohorte asignada con señales no estigmatizantes y registrar notas y compromisos compartidos (Sprint 7)', async () => {
     render(<App />);
 
-    fireEvent.click(
+    await click(
       screen.getByRole('button', { name: /entrar como facilitator/i }),
     );
 
     expect(
-      screen.getByRole('heading', {
-        name: /estudiantes asignados a tu cohorte \(aislamiento por facilitador\)/i,
-      }),
+      screen.getByRole('heading', { name: /estudiantes asignados/i }),
     ).toBeInTheDocument();
     expect(
       screen.getByText(/oportunidad de retomar con microacción ligera/i),
     ).toBeInTheDocument();
 
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: /guardar nota de acompañamiento/i,
-      }),
-    );
+    fireEvent.change(screen.getByLabelText(/qué conversaron/i), {
+      target: { value: 'Acordamos retomar con un paso corto' },
+    });
+    await click(screen.getByRole('button', { name: /guardar nota/i }));
+    expect(screen.getByText(/nota guardada/i)).toBeInTheDocument();
     expect(
-      screen.getByText(
-        /nota de seguimiento registrada y evento seudonimizado facilitator\.note_created\.v1 emitido/i,
-      ),
+      screen.getByText('Acordamos retomar con un paso corto'),
     ).toBeInTheDocument();
 
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: /registrar compromiso compartido/i,
-      }),
-    );
+    fireEvent.change(screen.getByLabelText(/^compromiso$/i), {
+      target: { value: 'Ir al taller de planificación' },
+    });
+    fireEvent.change(screen.getByLabelText(/primer paso/i), {
+      target: { value: 'Reservar el martes' },
+    });
+    await click(screen.getByRole('button', { name: /guardar compromiso/i }));
+    expect(screen.getByText(/compromiso guardado/i)).toBeInTheDocument();
     expect(
-      screen.getByText(
-        /compromiso compartido creado y evento commitment\.updated\.v1 emitido/i,
-      ),
+      screen.getByText('Ir al taller de planificación'),
     ).toBeInTheDocument();
   });
 
-  it('permite al ADMIN actualizar pesos del recomendador (suma 1.00), exportar dataset anonimizado sin PII y auditar cambios (Sprint 8)', () => {
+  it('permite al ADMIN actualizar pesos del recomendador (suma 1.00), exportar dataset anonimizado sin PII y auditar cambios (Sprint 8)', async () => {
     render(<App />);
 
-    fireEvent.click(screen.getByRole('button', { name: /entrar como admin/i }));
+    await click(screen.getByRole('button', { name: /entrar como admin/i }));
 
     expect(
-      screen.getByRole('heading', {
-        name: /reglas del recomendador y pesos deterministas/i,
-      }),
+      screen.getByRole('heading', { name: /pesos del recomendador/i }),
     ).toBeInTheDocument();
+    expect(screen.getByText(/datos de ejemplo/i)).toBeInTheDocument();
 
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: /aplicar ajuste de pesos \(needfit 0\.35 \/ resourcefit 0\.10\)/i,
-      }),
-    );
+    fireEvent.change(screen.getByLabelText(/se ajusta a lo que necesita/i), {
+      target: { value: '35' },
+    });
     expect(
-      screen.getByText(
-        /pesos del recomendador actualizados a versión 1\.0\.1 con suma verificada = 1\.00/i,
-      ),
-    ).toBeInTheDocument();
+      screen.getByRole('button', { name: /guardar pesos/i }),
+    ).toBeDisabled();
+    fireEvent.change(screen.getByLabelText(/hay un apoyo disponible/i), {
+      target: { value: '10' },
+    });
+    await click(screen.getByRole('button', { name: /guardar pesos/i }));
+    expect(screen.getByText(/versión 1\.0\.1/i)).toBeInTheDocument();
 
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: /exportar dataset anonimizado de investigación/i,
-      }),
-    );
+    await click(screen.getByRole('button', { name: /generar exportación/i }));
     expect(
-      screen.getByText(/participantes y cero pii \(adr-003\)/i),
+      screen.getByText(/exportación anónima generada/i),
     ).toBeInTheDocument();
     expect(screen.getByText(/pseudo-stu-001/i)).toBeInTheDocument();
-
-    // Sprint 9: Verificar tablero de analítica longitudinal y checklist del piloto
-    expect(
-      screen.getByRole('heading', {
-        name: /analítica longitudinal y preparación del piloto/i,
-      }),
-    ).toBeInTheDocument();
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: /verificar ingesta de evento canónico y checklist de piloto/i,
-      }),
-    );
-    expect(
-      screen.getByText(
-        /evento canónico seudonimizado ingerido \(17 eventos registrados · 100% readiness checks aprobados\)/i,
-      ),
-    ).toBeInTheDocument();
   });
 });

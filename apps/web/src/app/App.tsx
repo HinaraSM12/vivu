@@ -32,34 +32,6 @@ const STUDENT_DESTINATIONS = [
   'Perfil',
 ] as const;
 
-const FACILITATOR_DESTINATIONS = [
-  'Resumen',
-  'Estudiantes asignados',
-  'Seguimientos',
-  'Recursos',
-  'Perfil',
-] as const;
-
-const PROFESSOR_DESTINATIONS = [
-  'Resumen',
-  'Mis recursos registrados',
-  'Registrar nuevo apoyo',
-  'Estado de moderación',
-  'Perfil',
-] as const;
-
-const ADMIN_DESTINATIONS = [
-  'Resumen',
-  'Usuarios y asignaciones',
-  'Misiones',
-  'Recursos',
-  'Reglas de ludificación',
-  'Recomendaciones / IA',
-  'Microcuestionarios',
-  'Analítica',
-  'Exportaciones',
-] as const;
-
 const DESTINATION_ICONS: Record<string, IconName> = {
   Inicio: 'home',
   Misiones: 'target',
@@ -68,7 +40,6 @@ const DESTINATION_ICONS: Record<string, IconName> = {
   Recursos: 'book',
   Sincronización: 'sync',
   Perfil: 'user',
-  Resumen: 'home',
 };
 
 const ROLE_LABELS = {
@@ -119,15 +90,6 @@ export function App() {
     userRoles.includes(activeViewRole) ||
     ((activeViewRole === 'FACILITATOR' || activeViewRole === 'PROFESSOR') &&
       userRoles.includes('ADMIN'));
-
-  const destinations =
-    activeViewRole === 'STUDENT'
-      ? STUDENT_DESTINATIONS
-      : activeViewRole === 'PROFESSOR'
-        ? PROFESSOR_DESTINATIONS
-        : activeViewRole === 'FACILITATOR'
-          ? FACILITATOR_DESTINATIONS
-          : ADMIN_DESTINATIONS;
 
   const needsConsentGate =
     activeViewRole === 'STUDENT' && consent?.status !== 'accepted';
@@ -196,34 +158,41 @@ export function App() {
       ) : needsOnboardingGate ? (
         <OnboardingScreen vm={vm} />
       ) : (
-        <div className="app-layout">
-          <nav
-            className="app-nav"
-            aria-label={`Navegación principal ${activeViewRole}`}
-          >
-            <ul className="nav-list">
-              {destinations.map((dest) => (
-                <li
-                  key={dest}
-                  className={
-                    dest === 'Recomendaciones' || dest === 'Sincronización'
-                      ? 'nav-secondary'
-                      : undefined
-                  }
-                >
-                  <button
-                    type="button"
-                    className="nav-item"
-                    aria-current={activeSection === dest ? 'page' : undefined}
-                    onClick={() => setActiveSection(dest)}
+        <div
+          className={
+            activeViewRole === 'STUDENT' ? 'app-layout' : 'app-layout single'
+          }
+        >
+          {/* Cada rol del equipo tiene un solo panel: no necesita menú. */}
+          {activeViewRole === 'STUDENT' ? (
+            <nav
+              className="app-nav"
+              aria-label={`Navegación principal ${activeViewRole}`}
+            >
+              <ul className="nav-list">
+                {STUDENT_DESTINATIONS.map((dest) => (
+                  <li
+                    key={dest}
+                    className={
+                      dest === 'Recomendaciones' || dest === 'Sincronización'
+                        ? 'nav-secondary'
+                        : undefined
+                    }
                   >
-                    <Icon name={DESTINATION_ICONS[dest] ?? 'chevron'} />
-                    {dest}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </nav>
+                    <button
+                      type="button"
+                      className="nav-item"
+                      aria-current={activeSection === dest ? 'page' : undefined}
+                      onClick={() => setActiveSection(dest)}
+                    >
+                      <Icon name={DESTINATION_ICONS[dest] ?? 'chevron'} />
+                      {dest}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ) : null}
 
           <div className="app-content">
             {activeViewRole === 'STUDENT' ? (
@@ -274,35 +243,37 @@ export function App() {
             ) : null}
             {activeViewRole === 'ADMIN' ? <AdminScreen vm={vm} /> : null}
 
-            <details className="dev-tools">
-              <summary>Herramientas de prueba</summary>
-              <p className="subtitle" style={{ marginBottom: '0.5rem' }}>
-                Verificación de protección de rutas RBAC:
-              </p>
-              <div className="actions">
-                <button
-                  type="button"
-                  className="btn btn-tertiary"
-                  onClick={() => setActiveViewRole('STUDENT')}
-                >
-                  Probar ruta STUDENT
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-tertiary"
-                  onClick={() => setActiveViewRole('FACILITATOR')}
-                >
-                  Probar ruta FACILITATOR
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-tertiary"
-                  onClick={() => setActiveViewRole('ADMIN')}
-                >
-                  Probar ruta ADMIN
-                </button>
-              </div>
-            </details>
+            {import.meta.env.DEV ? (
+              <details className="dev-tools">
+                <summary>Herramientas de prueba</summary>
+                <p className="subtitle" style={{ marginBottom: '0.5rem' }}>
+                  Verificación de protección de rutas RBAC:
+                </p>
+                <div className="actions">
+                  <button
+                    type="button"
+                    className="btn btn-tertiary"
+                    onClick={() => setActiveViewRole('STUDENT')}
+                  >
+                    Probar ruta STUDENT
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-tertiary"
+                    onClick={() => setActiveViewRole('FACILITATOR')}
+                  >
+                    Probar ruta FACILITATOR
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-tertiary"
+                    onClick={() => setActiveViewRole('ADMIN')}
+                  >
+                    Probar ruta ADMIN
+                  </button>
+                </div>
+              </details>
+            ) : null}
           </div>
         </div>
       )}

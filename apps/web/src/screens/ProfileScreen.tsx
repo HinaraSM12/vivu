@@ -14,6 +14,8 @@ export function ProfileScreen({ vm }: { vm: VivuController }) {
     setAvailabilityInput,
     preferredToneInput,
     setPreferredToneInput,
+    allowOptionalWellbeing,
+    setAllowOptionalWellbeing,
     handleWithdrawConsent,
     handleSaveStudentProfile,
   } = vm;
@@ -102,6 +104,17 @@ export function ProfileScreen({ vm }: { vm: VivuController }) {
           <option value="concise">Breve y conciso</option>
         </select>
       </div>
+
+      <label className="check-row">
+        <input
+          type="checkbox"
+          checked={allowOptionalWellbeing}
+          onChange={(e) => setAllowOptionalWellbeing(e.target.checked)}
+        />
+        <span>
+          Preguntarme cómo me siento (si lo desactivas, borramos ese historial)
+        </span>
+      </label>
 
       <div className="actions">
         <button

@@ -2,7 +2,7 @@ import type { VivuController } from '../app/useVivuController';
 import { Icon, LinkCard, ScreenHeader } from '../components/ui';
 import { defaultCompanionClient } from '../features/companion/companion-client';
 import { useCompanion } from '../features/companion/useCompanion';
-import { defaultGamificationClient } from '../features/gamification/gamification-client';
+import { EvidenceSection } from './EvidenceSection';
 import { CATEGORY_LABELS, STATUS_LABELS } from './labels';
 
 export function MissionsScreen({ vm }: { vm: VivuController }) {
@@ -26,11 +26,12 @@ export function MissionsScreen({ vm }: { vm: VivuController }) {
   const companion = useCompanion(userId);
   if (!session) return null;
 
-  if (selectedMissionCode) {
-    const { template, assignment } = defaultGamificationClient.getMissionDetail(
-      userId,
-      selectedMissionCode,
-    );
+  const detail = vm.allMissions.find(
+    (m) => m.template.code === selectedMissionCode,
+  );
+
+  if (detail) {
+    const { template, assignment } = detail;
     const checked = companion.checkedSteps[template.code] ?? [];
     const open = assignment.status !== 'completed';
 
@@ -67,7 +68,8 @@ export function MissionsScreen({ vm }: { vm: VivuController }) {
 
         <fieldset className="checklist">
           <legend>
-            Marca cada paso cuando lo hagas ({checked.length} de{' '}
+            Marca cada paso cuando lo hagas (
+            {open ? checked.length : template.steps.length} de{' '}
             {template.steps.length})
           </legend>
           {template.steps.map((step, index) => (
@@ -88,6 +90,12 @@ export function MissionsScreen({ vm }: { vm: VivuController }) {
             </label>
           ))}
         </fieldset>
+
+        <EvidenceSection
+          key={template.code}
+          userId={userId}
+          missionCode={template.code}
+        />
 
         {open ? (
           <div className="form-field">

@@ -410,6 +410,12 @@ input[type='checkbox'] {
     align-items: start;
   }
 
+  .app-layout.single {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 60rem;
+    margin-inline: auto;
+  }
+
   .app-nav {
     position: sticky;
     inset: 1rem auto auto;
@@ -916,4 +922,88 @@ input[type='checkbox'] {
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* Check-in, evidencia y paneles del equipo */
+fieldset.chips.scale {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.scale-option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-width: 3.25rem;
+  min-height: 44px;
+  border: 2px solid #7582b5;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.scale-option:has(input:checked) {
+  background: #dfe7ff;
+  border-color: #2251cb;
+  font-weight: 700;
+}
+
+.scale-option input {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.file-button {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.file-button:focus-within {
+  outline: 3px solid #2251cb;
+  outline-offset: 2px;
+}
+
+.evidence-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  list-style: none;
+  padding: 0;
+}
+
+.evidence-list img {
+  display: block;
+  width: 9rem;
+  height: 9rem;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.stat-grid div {
+  border: 2px solid #7582b5;
+  border-radius: 12px;
+  padding: 0.75rem;
+}
+
+.stat-grid dd {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.plain-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.75rem;
 }

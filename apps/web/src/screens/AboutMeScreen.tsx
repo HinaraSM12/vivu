@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import type { VivuController } from '../app/useVivuController';
 import { Igu, Meter, ScreenHeader } from '../components/ui';
-import { defaultCompanionClient } from '../features/companion/companion-client';
+import {
+  defaultCompanionClient,
+  MOODS,
+} from '../features/companion/companion-client';
 import { useCompanion } from '../features/companion/useCompanion';
 
-// Solo gustos y preferencias. Las preguntas sobre estado emocional quedan
-// fuera hasta contar con aprobación ética y consentimiento específico.
+// Gustos y preferencias. Cómo se siente cada día se pregunta en Inicio, solo
+// con el contexto de bienestar activado.
 const QUESTIONS = [
   {
     id: 'likes',
@@ -37,7 +40,7 @@ const QUESTIONS = [
 
 export function AboutMeScreen({ vm }: { vm: VivuController }) {
   const userId = vm.session?.user.userId ?? '';
-  const { aboutMe } = useCompanion(userId);
+  const { aboutMe, feelings } = useCompanion(userId);
   const [index, setIndex] = useState(0);
   const question = QUESTIONS[index]!;
   const selected = aboutMe[question.id] ?? [];
@@ -108,9 +111,35 @@ export function AboutMeScreen({ vm }: { vm: VivuController }) {
           </button>
         ) : null}
       </div>
+      {feelings.length > 0 ? (
+        <section className="card">
+          <h3>Cómo te has sentido</h3>
+          <ul>
+            {[...feelings]
+              .reverse()
+              .slice(0, 7)
+              .map((entry) => (
+                <li key={entry.date}>
+                  {entry.date}:{' '}
+                  {entry.mood === null
+                    ? 'preferiste no responder'
+                    : MOODS[entry.mood - 1]!.label}
+                  {entry.note ? ` · ${entry.note}` : ''}
+                </li>
+              ))}
+          </ul>
+          <button
+            type="button"
+            className="btn btn-tertiary"
+            onClick={() => defaultCompanionClient.clearFeelings(userId)}
+          >
+            Borrar este historial
+          </button>
+        </section>
+      ) : null}
       <p className="muted">
-        <Igu pose="descansa" size={48} motion="none" /> Estas respuestas se
-        quedan en este dispositivo y se borran si retiras tu consentimiento.
+        <Igu pose="descansa" size={48} motion="none" /> Estas respuestas son
+        solo tuyas y se borran si retiras tu consentimiento.
       </p>
     </div>
   );

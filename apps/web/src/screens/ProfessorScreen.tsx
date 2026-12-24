@@ -1,9 +1,9 @@
-import { type ResourceCategoryCode } from '../features/resources-surveys-recovery/sprint4-client';
 import type { VivuController } from '../app/useVivuController';
+import { ScreenHeader } from '../components/ui';
+import { type ResourceCategoryCode } from '../features/resources-surveys-recovery/sprint4-client';
 
 export function ProfessorScreen({ vm }: { vm: VivuController }) {
   const {
-    activeSection,
     contribTitleInput,
     setContribTitleInput,
     contribSummaryInput,
@@ -16,20 +16,17 @@ export function ProfessorScreen({ vm }: { vm: VivuController }) {
   } = vm;
 
   return (
-    <div>
-      <h2>
-        Portal Docente / Colaborador de Recursos (Resource Contributor) —{' '}
-        {activeSection}
-      </h2>
-      <p className="subtitle">
-        Registro y actualización directa de monitorías, tutorías, asesorías,
-        talleres, semilleros y actividades académicas con flujo de moderación
-        (DRAFT → PENDING_REVIEW → PUBLISHED).
-      </p>
-      <div className="panel" style={{ marginTop: '0.75rem' }}>
-        <h3>Proponer nuevo apoyo o recurso institucional</h3>
+    <div className="stack">
+      <ScreenHeader
+        tone="purple"
+        pose="frente"
+        title="Recursos para estudiantes"
+        subtitle="Comparte monitorías, talleres y semilleros. Se publican después de una revisión."
+      />
+      <section className="card">
+        <h3>Proponer un recurso</h3>
         <div className="form-field">
-          <label htmlFor="contrib-title">Título del recurso</label>
+          <label htmlFor="contrib-title">Nombre del recurso</label>
           <input
             id="contrib-title"
             className="vivu-input"
@@ -38,8 +35,10 @@ export function ProfessorScreen({ vm }: { vm: VivuController }) {
           />
         </div>
         <div className="form-field">
-          <label htmlFor="contrib-summary">Descripción y cómo acceder</label>
-          <input
+          <label htmlFor="contrib-summary">
+            Qué ofrece, cuándo, dónde y cómo inscribirse
+          </label>
+          <textarea
             id="contrib-summary"
             className="vivu-input"
             value={contribSummaryInput}
@@ -66,7 +65,7 @@ export function ProfessorScreen({ vm }: { vm: VivuController }) {
           </select>
         </div>
         <div className="form-field">
-          <label htmlFor="contrib-unit">Unidad organizadora</label>
+          <label htmlFor="contrib-unit">Quién lo organiza</label>
           <input
             id="contrib-unit"
             className="vivu-input"
@@ -79,9 +78,9 @@ export function ProfessorScreen({ vm }: { vm: VivuController }) {
           className="btn btn-primary"
           onClick={handleSubmitProfessorResource}
         >
-          Enviar recurso a moderación (PENDING_REVIEW)
+          Enviar a revisión
         </button>
-      </div>
+      </section>
     </div>
   );
 }

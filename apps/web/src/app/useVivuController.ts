@@ -1,62 +1,52 @@
-import { type FormEvent, useState } from 'react';
-import { defaultCompanionClient } from '../features/companion/companion-client';
-import {
-  type AdminAnonymizedExportView,
-  type AdminAuditLogView,
-  type AdminRecommenderWeightsView,
-  defaultAdminClient,
+import { type FormEvent, useRef, useState } from 'react';
+import type {
+  AdminAnonymizedExportView,
+  AdminAuditLogView,
+  AdminRecommenderWeightsView,
 } from '../features/admin/admin-client';
+import type { PilotAnalyticsSummaryView } from '../features/analytics/analytics-client';
 import {
-  defaultAnalyticsClient,
-  type PilotAnalyticsSummaryView,
-} from '../features/analytics/analytics-client';
-import {
-  AuthClientError,
   type AuthSession,
-  defaultAuthClient,
   SEED_DEMO_PASSWORD,
 } from '../features/auth/auth-client';
-import {
-  defaultFacilitatorClient,
-  type FacilitatorCommitmentView,
-  type FacilitatorNoteView,
-  type FacilitatorStudentSummaryView,
+import { defaultCompanionClient } from '../features/companion/companion-client';
+import type {
+  FacilitatorCommitmentView,
+  FacilitatorNoteView,
+  FacilitatorStudentSummaryView,
 } from '../features/facilitator/facilitator-client';
-import {
-  defaultGamificationClient,
-  type MissionCategoryCode,
-  type MissionFeedbackBannerView,
-  type MissionListFilter,
-  type StudentMissionView,
-  type StudentProgressSummaryView,
+import type {
+  MissionCategoryCode,
+  MissionFeedbackBannerView,
+  MissionListFilter,
+  StudentMissionView,
+  StudentProgressSummaryView,
 } from '../features/gamification/gamification-client';
-import {
-  defaultRecommendationClient,
-  type RecommendationLlmMode,
-  type RecommendationView,
-  type StudentRecommendationAction,
+import type {
+  RecommendationLlmMode,
+  RecommendationView,
+  StudentRecommendationAction,
 } from '../features/recommendations/recommendation-client';
-import {
-  defaultSprint4Client,
-  type InstitutionalResourceView,
-  type RecoveryChoiceCode,
-  type RecoveryStateView,
-  type ResourceCategoryCode,
+import type {
+  InstitutionalResourceView,
+  RecoveryChoiceCode,
+  RecoveryStateView,
+  ResourceCategoryCode,
 } from '../features/resources-surveys-recovery/sprint4-client';
-import {
-  defaultStudentContextClient,
-  type PerceivedLoad,
-  type PreferredTone,
-  type StudentConsentRecord,
-  type StudentPersonalizationPreferences,
-  type StudentProfileRecord,
+import type {
+  PerceivedLoad,
+  PreferredTone,
+  StudentConsentRecord,
+  StudentPersonalizationPreferences,
+  StudentProfileRecord,
 } from '../features/student/student-context-client';
-import {
-  type ConnectivityState,
-  defaultOfflineSyncClient,
-  type SyncStatusSummaryView,
+import type {
+  ConnectivityState,
+  SyncStatusSummaryView,
 } from '../features/sync/offline-sync-client';
 import type { RoleCode } from '../local-data/session-snapshot';
+import { vivuApi as api } from '../platform/api';
+import type { SurveyAnswer } from '../platform/api/vivu-api';
 
 export type AuthScreenMode = 'login' | 'register';
 
@@ -108,7 +98,11 @@ export function useVivuController() {
   const [preferredToneInput, setPreferredToneInput] =
     useState<PreferredTone>('warm');
 
+  // Descarta respuestas que lleguen después de cerrar sesión.
+  const sessionGeneration = useRef(0);
+
   // Sprint 3: Misiones, Ludificación No Competitiva y Progreso
+  const [allMissions, setAllMissions] = useState<StudentMissionView[]>([]);
   const [missions, setMissions] = useState<StudentMissionView[]>([]);
   const [progressSummary, setProgressSummary] =
     useState<StudentProgressSummaryView | null>(null);
@@ -170,65 +164,76 @@ export function useVivuController() {
   const [facCommitmentStepInput, setFacCommitmentStepInput] =
     useState<string>('');
 
-  // Sprint 8: Administración y Operación del Piloto (ADM-01..ADM-05)
-  const [adminWeights, setAdminWeights] = useState<AdminRecommenderWeightsView>(
-    () => defaultAdminClient.getState().weights,
-  );
-  const [adminAuditLogs, setAdminAuditLogs] = useState<AdminAuditLogView[]>(
-    () => defaultAdminClient.getState().auditLogs,
-  );
+  // Sprint 8 y 9: Administración, operación y analítica del piloto
+  const [adminWeights, setAdminWeights] =
+    useState<AdminRecommenderWeightsView | null>(null);
+  const [adminAuditLogs, setAdminAuditLogs] = useState<AdminAuditLogView[]>([]);
   const [adminExport, setAdminExport] =
     useState<AdminAnonymizedExportView | null>(null);
-
-  // Sprint 9: Analítica Longitudinal y Preparación del Piloto
   const [pilotAnalytics, setPilotAnalytics] =
-    useState<PilotAnalyticsSummaryView>(() =>
-      defaultAnalyticsClient.getPilotSummary(),
-    );
+    useState<PilotAnalyticsSummaryView | null>(null);
 
-  const syncFacilitatorState = (facilitatorId: string) => {
-    setAssignedStudents(
-      defaultFacilitatorClient.listAssignedStudents(facilitatorId),
-    );
-    setFacilitatorNotes(defaultFacilitatorClient.listNotes(facilitatorId));
-    setFacilitatorCommitments(
-      defaultFacilitatorClient.listCommitments(facilitatorId),
-    );
+  /** Ejecuta una acción y muestra el problema en pantalla si falla. */
+  const run = async (task: () => Promise<void>) => {
+    setErrorMessage(null);
+    try {
+      await task();
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : 'No pudimos completar la acción. Inténtalo de nuevo.',
+      );
+    }
   };
 
-  const syncGamificationState = (
+  const loadFacilitatorBoard = async (facilitatorId: string) => {
+    const board = await api.loadFacilitatorBoard(facilitatorId);
+    setAssignedStudents(board.students);
+    setFacilitatorNotes(board.notes);
+    setFacilitatorCommitments(board.commitments);
+  };
+
+  const loadAdminBoard = async () => {
+    const board = await api.loadAdminBoard();
+    setAdminWeights(board.weights);
+    setAdminAuditLogs(board.auditLogs);
+    setPilotAnalytics(board.analytics);
+  };
+
+  const refreshWorkspace = async (
     studentId: string,
     filter: MissionListFilter = missionFilter,
     category: MissionCategoryCode | 'ALL' = missionCategoryFilter,
   ) => {
-    setMissions(
-      defaultGamificationClient.listStudentMissions(
-        studentId,
-        filter,
-        category,
-      ),
+    const generation = sessionGeneration.current;
+    const workspace = await api.loadWorkspace(
+      studentId,
+      filter,
+      category,
+      llmMode,
     );
-    setProgressSummary(defaultGamificationClient.getStudentProgress(studentId));
-    setPublishedResources(defaultSprint4Client.listPublishedResources('ALL'));
-    setRecoveryState(defaultSprint4Client.getRecoveryState(studentId));
-    setSubmittedSurveyCodes(
-      defaultSprint4Client.getSubmittedSurveys(studentId),
-    );
-    const currentSync = defaultOfflineSyncClient.getSyncSummary(studentId);
-    setSyncSummary(currentSync);
-    setRecommendations(
-      currentSync.connectivity === 'OFFLINE'
-        ? defaultOfflineSyncClient.generateOfflineDeterministicRecommendations(
-            studentId,
-          )
-        : defaultRecommendationClient.listRecommendations(studentId, llmMode),
-    );
+    if (generation !== sessionGeneration.current) return;
+    setMissions(workspace.missions);
+    setAllMissions(workspace.allMissions);
+    setProgressSummary(workspace.progress);
+    setPublishedResources(workspace.resources);
+    setRecoveryState(workspace.recovery);
+    setSubmittedSurveyCodes(workspace.submittedSurveys);
+    setSyncSummary(workspace.sync);
+    setRecommendations(workspace.recommendations);
   };
 
-  const syncStudentStateFromStore = (studentId: string) => {
-    const loadedConsent = defaultStudentContextClient.getConsent(studentId);
-    const loadedPrefs = defaultStudentContextClient.getPreferences(studentId);
-    const loadedProfile = defaultStudentContextClient.getProfile(studentId);
+  const loadStudent = async (studentId: string) => {
+    const context = await api.loadStudentContext(studentId);
+    const { consent: loadedConsent, preferences: loadedPrefs } = context;
+    const loadedProfile = context.profile;
+
+    // Antes del consentimiento no se piden datos de acompañamiento. Se cargan
+    // antes de mostrar la pantalla para no sobrescribirlos.
+    if (loadedConsent.status === 'accepted') {
+      await api.connectCompanion(studentId);
+    }
 
     setConsent(loadedConsent);
     setPreferences(loadedPrefs);
@@ -254,76 +259,68 @@ export function useVivuController() {
         'Avanzar con pasos pequeños y realistas cada semana',
     );
     setOnboardingStep(1);
-    syncGamificationState(studentId, 'all', 'ALL');
+
+    await refreshWorkspace(studentId, 'all', 'ALL');
   };
 
-  const applyAuthenticatedSession = (established: AuthSession) => {
+  const applyAuthenticatedSession = async (established: AuthSession) => {
     const primaryRole = established.user.roles[0] ?? 'STUDENT';
+    const userId = established.user.userId;
+    setStatusBanner(null);
+
+    // Se cargan los datos antes de mostrar el panel.
+    if (primaryRole === 'STUDENT') {
+      await loadStudent(userId);
+    } else if (primaryRole === 'FACILITATOR') {
+      await loadFacilitatorBoard(userId);
+    } else if (primaryRole === 'ADMIN') {
+      await loadAdminBoard();
+    }
     setSession(established);
     setActiveViewRole(primaryRole);
     setActiveSection(primaryRole === 'STUDENT' ? 'Inicio' : 'Resumen');
-    setStatusBanner(null);
-
-    if (primaryRole === 'STUDENT') {
-      syncStudentStateFromStore(established.user.userId);
-    }
   };
 
   const handleLoginSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setErrorMessage(null);
-
-    try {
-      const established = defaultAuthClient.login({ email, password });
-      applyAuthenticatedSession(established);
-    } catch (error) {
-      if (error instanceof AuthClientError) {
-        setErrorMessage(error.message);
-      } else {
-        setErrorMessage('No fue posible iniciar sesión en este momento.');
-      }
-    }
+    void run(async () => {
+      await applyAuthenticatedSession(await api.login({ email, password }));
+    });
   };
 
   const handleRegisterSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setErrorMessage(null);
-
-    try {
-      const established = defaultAuthClient.registerStudent({
-        email,
-        password,
-        confirmPassword,
-      });
-      applyAuthenticatedSession(established);
-    } catch (error) {
-      if (error instanceof AuthClientError) {
-        setErrorMessage(error.message);
-      } else {
-        setErrorMessage('No fue posible crear la cuenta en este momento.');
-      }
-    }
+    void run(async () => {
+      await applyAuthenticatedSession(
+        await api.register({ email, password, confirmPassword }),
+      );
+    });
   };
 
   const handleQuickDemoLogin = (demoEmail: string) => {
-    setErrorMessage(null);
-    const established = defaultAuthClient.login({
-      email: demoEmail,
-      password: SEED_DEMO_PASSWORD,
+    void run(async () => {
+      await applyAuthenticatedSession(
+        await api.login({ email: demoEmail, password: SEED_DEMO_PASSWORD }),
+      );
     });
-    applyAuthenticatedSession(established);
   };
 
   const handleLogout = () => {
-    defaultAuthClient.logout();
+    sessionGeneration.current += 1;
+    void api.logout().catch(() => undefined);
     setSession(null);
     setConsent(null);
     setPreferences(null);
     setProfile(null);
     setMissions([]);
+    setAllMissions([]);
     setProgressSummary(null);
     setSelectedMissionCode(null);
     setCompletionFeedback(null);
+    setAssignedStudents([]);
+    setFacilitatorNotes([]);
+    setFacilitatorCommitments([]);
+    setAdminExport(null);
     setEmail('');
     setPassword('');
     setConfirmPassword('');
@@ -339,187 +336,173 @@ export function useVivuController() {
     setMissionFilter(newFilter);
     setMissionCategoryFilter(newCategory);
     if (session) {
-      syncGamificationState(session.user.userId, newFilter, newCategory);
+      void run(() =>
+        refreshWorkspace(session.user.userId, newFilter, newCategory),
+      );
     }
   };
 
-  const handleAcceptMission = (missionCode: string) => {
+  /** Acción sobre los datos del estudiante seguida de una recarga. */
+  const studentAction = (
+    task: (studentId: string) => Promise<void>,
+    after?: () => void,
+  ) => {
     if (!session) return;
-    defaultGamificationClient.acceptMission(session.user.userId, missionCode);
-    syncGamificationState(session.user.userId);
-    setSelectedMissionCode(missionCode);
-    setCompletionFeedback(null);
-    setStatusBanner(
-      'Misión aceptada. Puedes empezarla ahora o retomarla cuando mejor se ajuste a tu día.',
-    );
+    const studentId = session.user.userId;
+    void run(async () => {
+      await task(studentId);
+      await refreshWorkspace(studentId);
+      after?.();
+    });
   };
 
-  const handleStartMission = (missionCode: string) => {
-    if (!session) return;
-    defaultGamificationClient.startMission(session.user.userId, missionCode);
-    syncGamificationState(session.user.userId);
-    setSelectedMissionCode(missionCode);
-    setCompletionFeedback(null);
-  };
+  const handleAcceptMission = (missionCode: string) =>
+    studentAction(
+      (id) => api.acceptMission(id, missionCode),
+      () => {
+        setSelectedMissionCode(missionCode);
+        setCompletionFeedback(null);
+        setStatusBanner(
+          'Misión aceptada. Puedes empezarla ahora o retomarla cuando mejor se ajuste a tu día.',
+        );
+      },
+    );
 
-  const handlePauseMission = (missionCode: string) => {
-    if (!session) return;
-    defaultGamificationClient.pauseMission(session.user.userId, missionCode);
-    syncGamificationState(session.user.userId);
-    setStatusBanner(
-      'Misión en pausa. Tu avance se conserva sin ningún tipo de penalización.',
+  const handleStartMission = (missionCode: string) =>
+    studentAction(
+      (id) => api.startMission(id, missionCode),
+      () => {
+        setSelectedMissionCode(missionCode);
+        setCompletionFeedback(null);
+      },
     );
-  };
 
-  const handleSkipMission = (missionCode: string) => {
-    if (!session) return;
-    defaultGamificationClient.skipMission(
-      session.user.userId,
-      missionCode,
-      skipReasonInput,
+  const handlePauseMission = (missionCode: string) =>
+    studentAction(
+      (id) => api.pauseMission(id, missionCode),
+      () =>
+        setStatusBanner(
+          'Misión en pausa. Tu avance se conserva sin ningún tipo de penalización.',
+        ),
     );
-    syncGamificationState(session.user.userId);
-    setSkipReasonInput('');
-    setSelectedMissionCode(null);
-    setStatusBanner(
-      'Misión pospuesta para otro momento sin afectar tu nivel ni tus logros.',
+
+  const handleSkipMission = (missionCode: string) =>
+    studentAction(
+      (id) => api.skipMission(id, missionCode, skipReasonInput),
+      () => {
+        setSkipReasonInput('');
+        setSelectedMissionCode(null);
+        setStatusBanner(
+          'Misión pospuesta para otro momento sin afectar tu nivel ni tus logros.',
+        );
+      },
     );
-  };
 
   const handleCompleteMission = (missionCode: string) => {
-    if (!session) return;
-    const result = defaultGamificationClient.completeMission(
-      session.user.userId,
-      missionCode,
-      reflectionNoteInput,
+    let feedback: MissionFeedbackBannerView | null = null;
+    studentAction(
+      async (id) => {
+        feedback = await api.completeMission(
+          id,
+          missionCode,
+          reflectionNoteInput,
+        );
+        defaultCompanionClient.claimDaily(id, 'MISSION');
+      },
+      () => {
+        setReflectionNoteInput('');
+        setCompletionFeedback(feedback);
+      },
     );
-    defaultCompanionClient.claimDaily(session.user.userId, 'MISSION');
-    syncGamificationState(session.user.userId);
-    setReflectionNoteInput('');
-    setCompletionFeedback(result.feedback ?? null);
   };
 
-  const handleActivateRecovery = (choice: RecoveryChoiceCode) => {
-    if (!session) return;
-    const updated = defaultSprint4Client.activateRecovery(
-      session.user.userId,
-      choice,
+  const handleActivateRecovery = (choice: RecoveryChoiceCode) =>
+    studentAction(
+      async (id) => {
+        await api.activateRecovery(id, choice);
+        defaultCompanionClient.recordRecovery(id);
+      },
+      () =>
+        setStatusBanner(
+          'Modo recuperación activado sin penalización. Retomar con algo pequeño también cuenta.',
+        ),
     );
-    setRecoveryState(updated);
-    defaultCompanionClient.recordRecovery(session.user.userId);
-    setRecommendations(
-      defaultRecommendationClient.refreshRecommendations(
-        session.user.userId,
-        llmMode,
-      ),
-    );
-    setStatusBanner(
-      'Modo recuperación activado sin penalización. Retomar con algo pequeño también cuenta.',
-    );
-  };
 
   const handleRefreshRecommendations = (mode: RecommendationLlmMode) => {
     if (!session) return;
     setLlmMode(mode);
-    const refreshed = defaultRecommendationClient.refreshRecommendations(
-      session.user.userId,
-      mode,
-    );
-    setRecommendations(refreshed);
-    setStatusBanner(
-      mode === 'simulate_failure'
-        ? 'Fallback determinista activado (ONLINE_RULES) tras indisponibilidad del componente LLM.'
-        : 'Recomendaciones actualizadas con reglas deterministas v1.0.0.',
-    );
+    void run(async () => {
+      setRecommendations(
+        await api.refreshRecommendations(session.user.userId, mode),
+      );
+      setStatusBanner(
+        mode === 'simulate_failure'
+          ? 'Fallback determinista activado (ONLINE_RULES) tras indisponibilidad del componente LLM.'
+          : 'Actualizamos tus recomendaciones.',
+      );
+    });
   };
 
   const handleRecommendationAction = (
     recommendationId: string,
     action: StudentRecommendationAction,
-  ) => {
-    if (!session) return;
-    const updated = defaultRecommendationClient.recordAction(
-      session.user.userId,
-      recommendationId,
-      action,
-      {
-        editedNotes:
-          action === 'EDIT'
-            ? editRecNoteInput || 'Meta ajustada a mi ritmo semanal'
-            : undefined,
-        postponedUntil: action === 'POSTPONE' ? 'Próxima semana' : undefined,
+  ) =>
+    studentAction(
+      (id) =>
+        api.recordRecommendationAction(id, recommendationId, action, {
+          editedNotes:
+            action === 'EDIT'
+              ? editRecNoteInput || 'Meta ajustada a mi ritmo semanal'
+              : undefined,
+          postponedUntil: action === 'POSTPONE' ? 'Próxima semana' : undefined,
+        }),
+      () => {
+        setEditRecNoteInput('');
+        setStatusBanner('Guardamos tu decisión.');
       },
     );
-    setRecommendations(updated);
-    syncGamificationState(session.user.userId);
-    setEditRecNoteInput('');
-    setStatusBanner(
-      `Acción de agencia «${action}» registrada sobre la recomendación con trazabilidad completa.`,
-    );
-  };
 
-  const handleToggleConnectivity = (mode: ConnectivityState) => {
-    if (!session) return;
-    const summary = defaultOfflineSyncClient.setConnectivity(
-      session.user.userId,
-      mode,
+  const handleToggleConnectivity = (mode: ConnectivityState) =>
+    studentAction(
+      async (id) => {
+        await api.setConnectivity(id, mode);
+      },
+      () =>
+        setStatusBanner(
+          mode === 'OFFLINE'
+            ? 'Estás sin conexión. Tus avances se guardan en este dispositivo.'
+            : 'Volvió la conexión. Ya puedes enviar tus cambios pendientes.',
+        ),
     );
-    setSyncSummary(summary);
-    if (mode === 'OFFLINE') {
-      setRecommendations(
-        defaultOfflineSyncClient.generateOfflineDeterministicRecommendations(
-          session.user.userId,
-        ),
-      );
-      setStatusBanner(
-        'Modo sin conexión (OFFLINE) activo. Tus avances se guardan localmente en la cola Outbox y el recomendador usa reglas deterministas locales (OFFLINE_RULES).',
-      );
-    } else {
-      setRecommendations(
-        defaultRecommendationClient.refreshRecommendations(
-          session.user.userId,
-          llmMode,
-        ),
-      );
-      setStatusBanner(
-        'Conexión restablecida (ONLINE). Puedes sincronizar tus acciones pendientes en la cola Outbox.',
-      );
-    }
-  };
 
   const handleEnqueueOfflineAction = () => {
     if (!session) return;
-    const summary = defaultOfflineSyncClient.enqueueOfflineAction(
-      session.user.userId,
-      'MISSION_ACCEPT',
-      'Aceptación local de misión MIS-WEL-01 en modo sin conexión',
-    );
-    setSyncSummary(summary);
-    setStatusBanner(
-      `Acción guardada en la cola Outbox (${summary.pendingCount} pendiente(s) de sincronizar).`,
-    );
+    void run(async () => {
+      const summary = await api.enqueueOfflineAction(session.user.userId);
+      setSyncSummary(summary);
+      setStatusBanner(
+        `Cambio guardado. Tienes ${summary.pendingCount} por enviar.`,
+      );
+    });
   };
 
   const handleFlushOutbox = () => {
     if (!session) return;
-    const summary = defaultOfflineSyncClient.flushOutbox(session.user.userId);
-    setSyncSummary(summary);
-    setStatusBanner(
-      `Cola Outbox sincronizada idempotentemente con el servidor (${summary.syncedCount} acción(es) sincronizada(s)).`,
-    );
+    void run(async () => {
+      const summary = await api.flushOutbox(session.user.userId);
+      setSyncSummary(summary);
+      setStatusBanner('Tus cambios pendientes ya se enviaron.');
+    });
   };
 
-  const handleSubmitMicroSurvey = (surveyCode: string) => {
-    if (!session) return;
-    const submitted = defaultSprint4Client.submitSurvey(
-      session.user.userId,
-      surveyCode,
+  const handleSubmitMicroSurvey = (
+    surveyCode: string,
+    answers: SurveyAnswer[],
+  ) =>
+    studentAction(
+      (id) => api.submitSurvey(id, surveyCode, answers),
+      () => setStatusBanner('¡Gracias por contarnos cómo te fue esta semana!'),
     );
-    setSubmittedSurveyCodes(submitted);
-    setStatusBanner(
-      `Microcuestionario ${surveyCode} registrado. ¡Gracias por compartir tu experiencia esta semana!`,
-    );
-  };
 
   const handleSubmitProfessorResource = () => {
     if (!contribTitleInput.trim() || !contribSummaryInput.trim()) {
@@ -528,18 +511,78 @@ export function useVivuController() {
       );
       return;
     }
-    setErrorMessage(null);
-    const created = defaultSprint4Client.submitResourceProposal({
-      title: contribTitleInput,
-      summary: contribSummaryInput,
-      category: contribCategoryInput,
-      organizerUnit: contribUnitInput,
+    void run(async () => {
+      const created = await api.submitResourceProposal({
+        title: contribTitleInput,
+        summary: contribSummaryInput,
+        category: contribCategoryInput,
+        organizerUnit: contribUnitInput,
+      });
+      setContribTitleInput('');
+      setContribSummaryInput('');
+      setStatusBanner(
+        `Enviaste "${created.title}" a revisión. Se publicará cuando sea aprobado.`,
+      );
     });
-    setContribTitleInput('');
-    setContribSummaryInput('');
-    setStatusBanner(
-      `Propuesta de recurso "${created.title}" (${created.code}) enviada en estado ${created.status} para revisión humana.`,
-    );
+  };
+
+  const handleCreateNote = (studentId: string) => {
+    if (!session || !facNoteInput.trim()) {
+      setErrorMessage('Escribe la nota antes de guardarla.');
+      return;
+    }
+    void run(async () => {
+      await api.createNote(session.user.userId, studentId, facNoteInput.trim());
+      await loadFacilitatorBoard(session.user.userId);
+      setFacNoteInput('');
+      setStatusBanner('Nota guardada.');
+    });
+  };
+
+  const handleCreateCommitment = (studentId: string) => {
+    if (
+      !session ||
+      !facCommitmentTitleInput.trim() ||
+      !facCommitmentStepInput.trim()
+    ) {
+      setErrorMessage('Escribe el compromiso y el primer paso acordado.');
+      return;
+    }
+    void run(async () => {
+      await api.createCommitment(
+        session.user.userId,
+        studentId,
+        facCommitmentTitleInput.trim(),
+        facCommitmentStepInput.trim(),
+      );
+      await loadFacilitatorBoard(session.user.userId);
+      setFacCommitmentTitleInput('');
+      setFacCommitmentStepInput('');
+      setStatusBanner('Compromiso guardado.');
+    });
+  };
+
+  const handleUpdateWeights = (
+    weights: Omit<AdminRecommenderWeightsView, 'version'>,
+  ) => {
+    if (!session) return;
+    void run(async () => {
+      await api.updateWeights(session.user.userId, weights);
+      await loadAdminBoard();
+      setStatusBanner('Guardamos los nuevos pesos del recomendador.');
+    });
+  };
+
+  const handleGenerateExport = () => {
+    if (!session) return;
+    void run(async () => {
+      const exported = await api.generateExport(session.user.userId);
+      await loadAdminBoard();
+      setAdminExport(exported);
+      setStatusBanner(
+        `Exportación anónima generada con ${exported.participantCount} participantes.`,
+      );
+    });
   };
 
   const handleAcceptConsent = () => {
@@ -548,109 +591,93 @@ export function useVivuController() {
     }
     if (!consentChecked) {
       setErrorMessage(
-        'Para continuar con el onboarding del piloto debes marcar la casilla de aceptación voluntaria.',
+        'Para continuar debes marcar la casilla de aceptación voluntaria.',
       );
       return;
     }
 
-    setErrorMessage(null);
-    const result = defaultStudentContextClient.acceptConsent(
-      session.user.userId,
-      {
+    const studentId = session.user.userId;
+    void run(async () => {
+      await api.acceptConsent(studentId, {
         allowPersonalization: true,
         allowOptionalWellbeingContext: allowOptionalWellbeing,
         preferredTone: preferredToneInput,
-      },
-    );
-    setConsent(result.consent);
-    setPreferences(result.preferences);
-    setOnboardingStep(1);
-    setStatusBanner(
-      'Consentimiento informado v1.0 registrado. Ahora configuremos tu contexto inicial.',
-    );
+      });
+      await loadStudent(studentId);
+      setStatusBanner(
+        'Guardamos tu consentimiento. Ahora cuéntanos un poco sobre ti.',
+      );
+    });
   };
 
   const handleWithdrawConsent = () => {
     if (!session) {
       return;
     }
-    const result = defaultStudentContextClient.withdrawConsent(
-      session.user.userId,
-    );
-    defaultCompanionClient.clearPersonalContext(session.user.userId);
-    setConsent(result.consent);
-    setPreferences(result.preferences);
-    setProfile(defaultStudentContextClient.getProfile(session.user.userId));
-    setConsentChecked(false);
-    setStatusBanner(
-      'Has retirado tu consentimiento. Se detuvo la personalización y se limpió el contexto opcional de bienestar sin ninguna consecuencia académica.',
-    );
+    const studentId = session.user.userId;
+    void run(async () => {
+      // Se borra antes de retirar, mientras todavía se puede guardar.
+      defaultCompanionClient.clearPersonalContext(studentId);
+      await api.withdrawConsent(studentId);
+      const context = await api.loadStudentContext(studentId);
+      setConsent(context.consent);
+      setPreferences(context.preferences);
+      setProfile(context.profile);
+      setConsentChecked(false);
+      setStatusBanner(
+        'Has retirado tu consentimiento. Borramos tus respuestas personales y tus fotos, sin ninguna consecuencia académica.',
+      );
+    });
   };
 
   const handleSaveStudentProfile = (skipOptionalWellbeing = false) => {
     if (!session) {
       return;
     }
-    setErrorMessage(null);
+    const studentId = session.user.userId;
+    const wellbeingAllowed = !skipOptionalWellbeing && allowOptionalWellbeing;
+    const list = (value: string) =>
+      value
+        .split(',')
+        .map((item) => item.trim())
+        .filter(Boolean);
 
-    try {
-      defaultStudentContextClient.updatePreferences(session.user.userId, {
-        allowPersonalization: preferences?.allowPersonalization ?? true,
-        allowOptionalWellbeingContext: skipOptionalWellbeing
-          ? false
-          : allowOptionalWellbeing,
-        preferredTone: preferredToneInput,
-      });
-
-      const saved = defaultStudentContextClient.saveProfile(
-        session.user.userId,
+    void run(async () => {
+      if (!wellbeingAllowed) defaultCompanionClient.clearFeelings(studentId);
+      await api.saveProfile(
+        studentId,
+        {
+          allowPersonalization: preferences?.allowPersonalization ?? true,
+          allowOptionalWellbeingContext: wellbeingAllowed,
+          preferredTone: preferredToneInput,
+        },
         {
           engineeringProgram: programInput,
           semester: Number(semesterInput),
           perceivedLoad: loadInput,
-          difficultSubjects: subjectsInput
-            .split(',')
-            .map((s) => s.trim())
-            .filter(Boolean),
+          difficultSubjects: list(subjectsInput),
           weeklyAvailabilityMinutes: Number(availabilityInput),
-          externalResponsibilities: responsibilitiesInput
-            .split(',')
-            .map((s) => s.trim())
-            .filter(Boolean),
-          studyPractices: practicesInput
-            .split(',')
-            .map((s) => s.trim())
-            .filter(Boolean),
-          interests: interestsInput
-            .split(',')
-            .map((s) => s.trim())
-            .filter(Boolean),
-          wellbeingInputs:
-            !skipOptionalWellbeing && allowOptionalWellbeing
-              ? {
-                  motivationLevel: motivationInput,
-                  stressPerception: loadInput,
-                  preferredSupportGoal: goalInput,
-                }
-              : null,
+          externalResponsibilities: list(responsibilitiesInput),
+          studyPractices: list(practicesInput),
+          interests: list(interestsInput),
+          wellbeingInputs: wellbeingAllowed
+            ? {
+                motivationLevel: motivationInput,
+                stressPerception: loadInput,
+                preferredSupportGoal: goalInput,
+              }
+            : null,
         },
       );
-
-      setProfile(saved);
-      setPreferences(
-        defaultStudentContextClient.getPreferences(session.user.userId),
-      );
+      const context = await api.loadStudentContext(studentId);
+      setProfile(context.profile);
+      setPreferences(context.preferences);
+      await refreshWorkspace(studentId);
       setActiveSection('Inicio');
       setStatusBanner(
         'Tu contexto y preferencias fueron actualizados. Puedes modificarlos cuando quieras.',
       );
-    } catch (error) {
-      setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : 'No fue posible guardar el perfil.',
-      );
-    }
+    });
   };
 
   return {
@@ -708,6 +735,7 @@ export function useVivuController() {
     setGoalInput,
     preferredToneInput,
     setPreferredToneInput,
+    allMissions,
     missions,
     setMissions,
     progressSummary,
@@ -766,9 +794,11 @@ export function useVivuController() {
     setAdminExport,
     pilotAnalytics,
     setPilotAnalytics,
-    syncFacilitatorState,
-    syncGamificationState,
-    syncStudentStateFromStore,
+    offlineQueue: api.offlineQueue,
+    handleCreateNote,
+    handleCreateCommitment,
+    handleUpdateWeights,
+    handleGenerateExport,
     applyAuthenticatedSession,
     handleLoginSubmit,
     handleRegisterSubmit,
