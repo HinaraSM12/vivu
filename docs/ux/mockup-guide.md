@@ -32,65 +32,87 @@ Vivu no debe verse como un videojuego ni como un sistema de vigilancia académic
 7. **Recuperación:** después de una pausa, ofrecer una ruta fácil para retomar, no penalizar.
 8. **Accesibilidad:** diseño legible, contraste suficiente, navegación por teclado y objetivos táctiles amplios.
 
-> **Importante:** la tesis plantea ludificación mediante misiones, niveles, progreso, retroalimentación, logros personales, metas mínimas viables y modo recuperación. No plantea un serious game completo. Por tanto, la interfaz puede ser lúdica y cálida, pero no debe convertirse en un mundo de juego con personajes, batallas, monedas o rankings competitivos.
+> **Importante:** la tesis plantea ludificación mediante misiones, niveles, progreso, retroalimentación, logros personales, metas mínimas viables y modo recuperación. No plantea un serious game completo. Vivu tiene una mascota acompañante (Igu), pero no un mundo de juego: sin batallas, monedas, ligas ni rankings.
 
 ---
 
-## 2. Dirección visual recomendada para Vivu
+## 2. Dirección visual de Vivu
 
-Esta sección es una **recomendación de diseño**, no una exigencia académica.
+**Archivo Figma:** https://www.figma.com/design/jsacONGcO5GXS9H1kbTKeJ
 
 ### Personalidad
 
-- Cercana, optimista y universitaria.
-- Moderna pero no infantil.
-- Motivadora sin sonar invasiva.
-- Visualmente tranquila: el estudiante puede abrirla en una semana difícil sin sentir presión adicional.
+- Cercana, colorida, optimista y universitaria.
+- Con movimiento e ilustraciones, sin generar presión.
+- Universitaria y algo sobria: colores medios (ni estridentes ni oscuros), pocos adornos, iconos de línea en vez de emojis y textos sin exclamaciones de más.
+- El estudiante puede abrirla en una semana difícil sin sentirse juzgado.
 
-### Paleta sugerida
+### Mascota: Igu
 
-| Token | Valor sugerido | Uso |
+Iguana inspirada en las del campus: tranquila y muy amigable. Rasgos que la identifican: papada, escudo redondo en la mejilla, cresta de espinas finas, dedos largos y cola con franjas. Poses: saluda, celebra, piensa, descansa, de frente, camina, estudia y asoma. Camina y saluda con animación (respetar `prefers-reduced-motion`). Nunca aparece triste ni reprocha una pausa.
+
+### Gamificación
+
+- **Puntos** de experiencia y 7 **niveles** personales (Semilla, Brote, Explorador, Constante, Estratega, Guía, Leyenda del campus).
+- **Puntos extra** diarios (entrar, completar un paso, responder una pregunta, racha), sin restar puntos por ausencia.
+- **Misiones con pasos marcables**, evidencia opcional y misiones propias con tope diario.
+- **Avatar** del estudiante que acompaña a Igu.
+- **Perfil ampliado** con preguntas cortas y opcionales, una a la vez.
+- **Ritmo flexible:** el estudiante elige sus días; descansar no borra lo avanzado.
+- **Camino de misiones**, **reto semanal** con cofre y **medallas** con 3 niveles y progreso.
+- **Beneficios** desbloqueables, solo cosméticos o de comodidad: vestidor de Igu, fondos, poses y día de descanso protegido.
+
+### Paleta
+
+| Token | Valor | Uso |
 |---|---|---|
-| Primary 600 | `#5B5BD6` | CTA principal, navegación activa |
-| Primary 100 | `#ECECFF` | fondos suaves de progreso |
-| Secondary 600 | `#278A7A` | bienestar, recursos, estados positivos |
-| Accent 500 | `#E8A63A` | logros, avisos motivadores no críticos |
-| Surface | `#FFFFFF` | tarjetas y superficies |
-| Background | `#F7F8FC` | fondo general |
-| Text primary | `#1F2937` | texto principal |
-| Text secondary | `#667085` | texto secundario |
-| Success | `#2E7D5B` | éxito/sincronización correcta |
-| Warning | `#A66A12` | atención/sincronización pendiente |
+| Primary 900 | `#10286B` | contraste, navegación de staff |
+| Primary 600 | `#2251CB` | CTA principal, navegación activa |
+| Primary 100 | `#E5EDFF` | fondos suaves |
+| Sky 400 | `#4CC3FF` | detalles |
+| Secondary 600 | `#0E807B` | apoyo, recursos, éxito |
+| Accent 500 | `#FFB020` | logros |
+| Coral 500 | `#FF7A59` | ritmo y detalles cálidos |
+| Background | `#F3F6FF` | fondo general |
+| Text primary | `#101C45` | texto principal |
+| Text secondary | `#414B75` | texto secundario |
+| Border | `#C2CEF0` | bordes |
+| Warning | `#A66A12` | sincronización pendiente |
 | Error | `#B93A3A` | error real, no usar para presión académica |
+
+Las misiones usan además morado (organización), naranja (estudio) y verde azulado (apoyo).
 
 ### Tipografía
 
-- Figma: **Inter** o una sans serif equivalente.
-- Jerarquía recomendada: Display 32/40, H1 28/36, H2 22/30, H3 18/26, Body 16/24, Small 14/20, Caption 12/16.
+- Títulos: **Manrope** Bold / ExtraBold. Texto: **Inter**.
+- Jerarquía: Display 32/40, H1 28/36, H2 22/30, H3 18/26, Body 16/24, Small 14/20, Caption 12/16.
 - Evitar textos de cuerpo menores a 14 px.
+
+### Qué se puede tocar
+
+- Lo tocable lleva borde inferior con relieve y una flecha o botón.
+- Lo informativo queda plano, sin borde.
+- Nada debe parecer una notificación si no lo es.
 
 ### Forma y espaciado
 
 - Grid base: 8 px.
-- Radius: 12 px para tarjetas, 10 px para inputs, 999 px solo para chips/pills.
+- Radius: 12–18 px para tarjetas, 10 px para inputs, 999 px para chips.
 - Target táctil mínimo: 44x44 px.
-- Sombras suaves; priorizar bordes y contraste antes que efectos pesados.
 
 ---
 
-## 3. Organización recomendada del archivo Figma
+## 3. Organización del archivo Figma
 
-Crear estas páginas:
+Páginas actuales:
 
-1. `00_Cover`
-2. `01_Foundations`
-3. `02_Components`
-4. `03_Student_Mobile`
-5. `04_Facilitator_Desktop`
-6. `05_Admin_Desktop`
-7. `06_PWA_Offline_States`
-8. `07_Prototype_Flows`
-9. `08_Handoff_Notes`
+1. `00 Cover & Foundations`
+2. `01 Components`
+3. `10 Student (Mobile)` (secciones Móvil 390, Tablet 768 y Desktop 1440)
+4. `20 Facilitator`
+5. `30 Admin`
+6. `40 States & PWA`
+7. `99 Dev Handoff`
 
 ### Frames base
 
@@ -107,7 +129,7 @@ Ejemplos:
 
 - `STU_01_LOGIN_DEFAULT`
 - `STU_01_LOGIN_ERROR`
-- `STU_07_HOME_OFFLINE`
+- `STU_09_HOME_MOBILE`
 - `FAC_03_STUDENT_DETAIL_DEFAULT`
 - `ADM_05_MISSION_EDITOR_VALIDATION`
 
@@ -568,6 +590,8 @@ En PWA, “sin conexión” no debe parecer un error catastrófico si la funció
 ## 14. Checklist de accesibilidad y usabilidad
 
 - Contraste WCAG AA para texto y controles.
+- Texto ≥4.5:1 (≥3:1 si es grande), también sobre degradados: medir contra el punto más claro u oscuro, el que sea peor.
+- Bordes de tarjetas y campos ≥3:1 contra el fondo. Fondo de pantalla plano `#EEF2FB` y tarjetas blancas; evitar tarjetas pastel sobre fondo pastel.
 - Nunca comunicar estado solo por color.
 - Focus visible.
 - Labels persistentes en formularios; no depender solo del placeholder.
